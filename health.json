@@ -1,0 +1,75 @@
+{
+ "quotes": {
+  "last_run": "2026-12-19T01:02:41Z",
+  "ok": true,
+  "count": 16,
+  "errors": []
+ },
+ "generated_at": "2026-12-19T17:39:31Z",
+ "history": {
+  "last_run": "2026-12-19T00:52:58Z",
+  "ok": true,
+  "count": 28,
+  "errors": []
+ },
+ "news": {
+  "last_run": "2026-12-19T00:52:58Z",
+  "ok": true,
+  "count": 60,
+  "errors": []
+ },
+ "filings": {
+  "last_run": "2026-12-19T17:39:31Z",
+  "ok": true,
+  "count": 0,
+  "errors": []
+ },
+ "fundamentals": {
+  "last_run": "2026-12-19T00:52:58Z",
+  "ok": true,
+  "count": 16,
+  "errors": []
+ },
+ "mgmt": {
+  "last_run": "2026-12-19T00:52:58Z",
+  "ok": true,
+  "count": 16,
+  "errors": [
+   "WM releases: HTTPSConnectionPool(host='generativelanguage.googleapis.com', port=443): Read timed out. (read timeout=90)",
+   "COST releases: Gemini gemini-3.8-flash returned 503",
+   "KO releases: HTTPSConnectionPool(host='generativelanguage.googleapis.com', port=443): Read timed out. (read timeout=90)",
+   "AMZN releases: Gemini gemini-3.8-flash returned 503",
+   "AMT releases: HTTPSConnectionPool(host='generativelanguage.googleapis.com', port=443): Read timed out. (read timeout=90)"
+  ]
+ },
+ "evidence": {
+  "last_run": "2026-12-19T17:39:31Z",
+  "ok": true,
+  "count": 16,
+  "errors": []
+ },
+ "peers": {
+  "last_run": "2026-12-19T01:10:15Z",
+  "ok": true,
+  "count": 16,
+  "errors": []
+ },
+ "segments": {
+  "last_run": "2026-12-19T01:10:15Z",
+  "ok": true,
+  "count": 14,
+  "errors": []
+ },
+ "bench": {
+  "last_run": "2026-12-19T01:10:15Z",
+  "ok": true,
+  "count": 12,
+  "errors": []
+ },
+ "baserates": {
+  "last_run": "2026-12-03T21:27:47Z",
+  "ok": true,
+  "count": 11552,
+  "errors": []
+ }
+}

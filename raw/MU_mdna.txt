@@ -1,0 +1,400 @@
+10-Q for period 2026-12-03, filed 2026-12-18
+
+MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS
+
+
+This discussion should be read in conjunction with the consolidated financial statements and accompanying notes for the year ended September 3, 2026. All period references are to our fiscal periods unless otherwise indicated. Our fiscal year is the 52- or 53-week period ending on the Thursday closest to August 31. Fiscal year 2027 contains 52 weeks and fiscal year 2026 contained 53 weeks. Our fourth quarter of fiscal year 2026 contained 14 weeks. All tabular dollar amounts are in millions, except per share amounts.
+
+
+Overview
+
+
+Micron Technology, Inc. is a global leader in semiconductor memory and storage, powering AI and compute-intensive applications from cloud to edge. With a relentless focus on our customers, technology and product leadership, and manufacturing and operational excellence, our comprehensive portfolio of high-performance DRAM, NAND, and NOR solutions deliver the speed, efficiency, and scale today’s workloads demand, accelerating intelligence to enrich life for all.
+
+
+We manufacture our products at wholly-owned facilities and also utilize subcontractors for certain manufacturing processes. Our global network of manufacturing centers of excellence not only allows us to benefit from scale while streamlining processes and operations, but it also brings together some of the world’s brightest talent to work on the most advanced memory technology. Centers of excellence bring expertise together in one location, providing an efficient support structure for end-to-end manufacturing, with quicker cycle times, in partnership with teams, such as R&D, product development, human resources, procurement, and supply chain. For our locations in Singapore and Taiwan, this is also a combination of bringing fabrication and back-end manufacturing together. We continue to make significant investments to develop proprietary product and process technology, which generally increases bit density per wafer and reduces per-bit manufacturing costs of each generation of product. We continue to introduce new generations of products that offer improved performance characteristics, including higher data transfer rates, higher bandwidth, advanced packaging solutions, lower power consumption, improved read/write reliability, and increased memory density.
+
+
+We face intense competition in the semiconductor memory and storage markets. To remain competitive, we must continuously develop and implement new products and technologies and decrease manufacturing costs in spite of inflationary pressures, changing technologies, rapid market changes, and regulatory uncertainty. Our success is largely dependent on obtaining returns on our R&D investments, efficient utilization of our manufacturing infrastructure, development and integration of advanced product and process technologies, market acceptance of our diversified portfolio of semiconductor-based memory and storage solutions, and efficient capital spending.
+
+
+Product Technologies
+
+
+Our product portfolio of memory and storage solutions, advanced solutions, and storage platforms is based on our high-performance semiconductor memory and storage technologies, including DRAM, NAND, and NOR. We sell our products through our business units into various markets in numerous forms, including components, modules, SSDs, managed NAND, multi-chip packages, and wafers. Many of our system-level solutions combine NAND, a controller, firmware, and in some cases DRAM. 
+
+
+DRAM: DRAM products are dynamic random access memory semiconductor devices with low latency that provide high-speed data retrieval with a variety of performance characteristics. DRAM products lose content when power is turned off (“volatile”) and are most commonly used in the data center, client PC, graphics, industrial, mobile, and automotive markets. DRAM products include High-Bandwidth Memory (“HBM”), which is a 3D stacked DRAM architecture that utilizes through-silicon via connections for more efficient communication, giving it the ability to achieve a higher bandwidth while consuming less power compared to other memory types. 
+
+
+
+
+ 24
+
+Table of Contents
+
+
+NAND: NAND products are non-volatile, re-writable semiconductor storage devices that provide high-capacity, low-cost storage with a variety of performance characteristics. NAND is used in SSDs for the data center, client PC, consumer, and automotive markets, and in removable storage markets. Managed NAND is used in smartphones and other mobile devices, and in the consumer, automotive, and embedded markets. Low-density NAND is ideal for applications like automotive, surveillance, machine-to-machine, automation, printer, and home networking.
+
+
+NOR: NOR products are non-volatile, re-writable semiconductor memory devices that provide fast read speeds. NOR is most commonly used for reliable code storage (e.g., boot, application, operating system, and execute-in-place code in an embedded system) and for frequently changing small data storage and is ideal for automotive, industrial, and consumer applications.
+
+
+Industry Conditions
+
+
+Memory and Storage Demand 
+
+
+AI-driven memory and storage demand growth is outpacing industry supply. In the first quarter of 2027, we continued to benefit from improvements in pricing and margins, reflecting strong demand growth, driven in large part by the continued advancement of AI. The AI-driven growth in the data center has accelerated demand for memory and storage at a rate greater than our ability and the industry’s ability to increase supply. This has led to decisions on supply allocation that may impact certain customers and end markets. Robust overall DRAM and NAND demand and constrained supply has led to increased pricing and improved profitability across our portfolio.
+
+
+Strategic Customer Agreements
+
+
+The evolving industry landscape, characterized by strong long-term customer demand for memory solutions and structurally constrained supply growth, has elevated the strategic importance of memory to our customers’ product roadmaps. As customers increasingly seek to secure committed long-term access to advanced memory technology and committed long-term memory supply, we have experienced increased customer engagement in strategic commitments. We have entered into, and expect to continue to enter into, strategic customer agreements. These agreements provide customers with contracted supply assurance and greater pricing visibility, while deepening our technology roadmap collaboration with customers. Further, contracted volumes provide us with greater visibility into our long-term supply planning and improved stability in our business performance.
+
+
+Strategic customer agreements are structured as take-or-pay agreements, with binding commitments for specific contractually enforceable volumes over the multi-year contract terms. Pricing for our contracts is either fixed or periodically negotiated, with the majority of the strategic customer agreements having pricing that is subject to minimum and maximum bands. Even at floor pricing levels, we expect gross margins from our strategic customer agreements with price bands to yield gross margins meaningfully above our peak quarterly margins in any past cycle. Accordingly, we believe these agreements accelerate the transformation of our business model and will significantly enhance the durability and predictability of our financial performance.
+
+
+
+
+25 | 2027 Q1 10-Q
+
+
+Table of Contents
+
+
+Results of Operations
+
+
+Consolidated Results
+
+
+
+
+First QuarterFourth QuarterFirst Quarter
+202720262026
+
+Revenue$63,613 100 %$54,229 100 %$13,643 100 %
+Cost of goods sold8,448 13 %7,182 13 %5,997 44 %
+Gross margin55,165 87 %47,047 87 %7,646 56 %
+
+Research and development1,855 3 %1,913 4 %1,171 9 %
+Selling, general, and administrative544 1 %859 2 %337 2 %
+
+Other operating (income) expense, net3 — %524 1 %2 — %
+Operating income52,763 83 %43,751 81 %6,136 45 %
+
+Interest income (expense), net1,064 2 %575 1 %65 — %
+
+Other non-operating income (expense), net1,422 2 %(42)— %(132)(1)%
+
+Income tax (provision) benefit(8,038)(13)%(6,583)(12)%(829)(6)%
+Net income$47,211 74 %$37,701 70 %$5,240 38 %
+
+
+Total Revenue: Total revenue for the first quarter of 2027 was impacted by the factors described in the section titled “Industry Conditions—Memory and Storage Demand” above.
+
+
+Total revenue for the first quarter of 2027 increased 17% as compared to the fourth quarter of 2026 primarily due to increases in sales of both DRAM and NAND products.
+
+
+•Sales of DRAM products increased 17% primarily due to an approximate 10% increase in average selling prices and a mid-single-digit percentage range increase in bit shipments.
+•Sales of NAND products increased 18% primarily due to a low-20% range increase in average selling prices and a low-single-digit percentage range decrease in bit shipments.
+
+
+Total revenue for the first quarter of 2027 increased 366% as compared to the first quarter of 2026 primarily due to increases in sales of both DRAM and NAND products.
+
+
+•Sales of DRAM products increased 330% primarily due to an approximate 250% increase in average selling prices and a low-20% range increase in bit shipments.
+•Sales of NAND products increased 505% primarily due to an approximate 420% increase in average selling prices and a mid-teens percentage range increase in bit shipments.
+
+
+Consolidated Gross Margin: Our consolidated gross margin has been impacted by the factors described in the section titled “Industry Conditions—Memory and Storage Demand” above. Our consolidated gross margin percentage was 87% in both the first quarter of 2027 and the fourth quarter of 2026. Margins remained flat as the increases in average selling prices and favorable mix were largely offset by higher manufacturing costs. The increase in manufacturing cost was primarily due to incentive compensation in the fourth quarter of 2026 that was absorbed into inventories in the fourth quarter of 2026. As a result, the effects from the sale of these higher-cost inventories impacted our consolidated gross margin in the first quarter of 2027.
+
+
+Our consolidated gross margin percentage improved to 87% for the first quarter of 2027 from 56% for the first quarter of 2026 as a result of improvements in margins for both DRAM and NAND products. Margins improved primarily due to increases in average selling prices and benefited to a lesser extent from manufacturing cost reductions due to continued strong execution.
+
+
+
+
+
+
+ 26
+
+Table of Contents
+
+
+
+
+Revenue by Business Unit
+
+
+
+
+First QuarterFourth QuarterFirst Quarter
+202720262026
+
+
+CMBU$20,909 33 %$16,283 30 %$5,284 39 %
+
+CDBU20,892 33 %18,002 33 %2,379 17 %
+
+MCBU13,485 21 %13,114 24 %4,255 31 %
+
+AEBU8,323 13 %6,824 13 %1,720 13 %
+
+All other4 — %6 — %5 — %
+$63,613 $54,229 $13,643 
+Percentages of total revenue may not total 100% due to rounding.
+
+
+Changes in revenue for each business unit for the first quarter of 2027 as compared to the fourth quarter of 2026 were as follows:
+
+
+•CMBU revenue increased 28% primarily due to higher bit shipments and favorable mix.
+•CDBU revenue increased 16% primarily due to increases in average selling prices and favorable mix.
+•MCBU revenue increased 3% primarily due to increases in average selling prices and favorable mix, partially offset by lower bit shipments as MCBU product supply was redirected to other business units.
+•AEBU revenue increased 22% primarily due to increases in average selling prices and favorable mix.
+
+
+Changes in revenue for each business unit for the first quarter of 2027 as compared to the first quarter of 2026 were as follows:
+
+
+•CMBU revenue increased 296% primarily due to increases in average selling prices and bit shipments.
+•CDBU revenue increased 778% primarily due to increases in average selling prices and bit shipments.
+•MCBU revenue increased 217% primarily due to increases in average selling prices and favorable mix, partially offset by lower bit shipments as MCBU product supply was redirected to other business units.
+•AEBU revenue increased 384% primarily due to increases in average selling prices and bit shipments.
+
+
+Operating Income by Business Unit
+
+
+
+
+First QuarterFourth QuarterFirst Quarter
+202720262026
+
+
+CMBU$16,361 78 %$12,421 76 %$2,884 55 %
+
+CDBU17,986 86 %15,321 85 %890 37 %
+
+MCBU11,949 89 %11,482 88 %2,017 47 %
+
+AEBU6,879 83 %5,415 79 %627 36 %
+
+All other2 50 %(3)(50)%1 20 %
+$53,177 $44,636 $6,419 
+Percentages reflect operating income as a percentage of revenue for each business unit.
+
+
+Changes in operating income for each business unit for the first quarter of 2027 as compared to the fourth quarter of 2026 were as follows:
+
+
+•CMBU operating income increased primarily due to higher bit shipments and favorable mix, partially offset by higher manufacturing cost.
+•CDBU operating income increased primarily due to increases in average selling prices and favorable mix, partially offset by higher manufacturing cost.
+•MCBU operating income increased primarily due to increases in average selling prices and favorable mix, which were mostly offset by lower bit shipments and higher manufacturing cost.
+
+
+27 | 2027 Q1 10-Q
+
+Table of Contents
+
+
+•AEBU operating income increased primarily due to increases in average selling prices and favorable mix, partially offset by higher manufacturing cost.
+
+
+Operating income was higher for each business unit in the first quarter of 2027 as compared to the first quarter of 2026 primarily due to increases in average selling prices. Operating income for CMBU, CDBU, and AEBU in the first quarter of 2027 also benefited from higher bit shipments.
+
+
+
+Operating Expenses and Other
+
+
+Research and Development: R&D expenses vary primarily with the number of development and pre-qualification wafers processed and end-product solutions developed, personnel costs, and the cost of advanced equipment dedicated to new product and process development. Because of the lead times necessary to manufacture our products, we typically begin to process wafers before completion of performance and reliability testing. Development of a product is deemed complete when it is qualified through internal reviews and tests for performance, functionality, and reliability. R&D expenses can vary significantly depending on the timing of product qualification and product specifications. 
+
+
+R&D expenses for the first quarter of 2027 were relatively unchanged as compared to the fourth quarter of 2026. R&D expenses increased 58% compared to the first quarter of 2026, primarily due to higher employee compensation and higher volumes of development and pre-qualification wafers, as we ramp R&D investments in support of long-term opportunities in memory and storage.
+
+
+Selling, General, and Administrative: SG&A expenses decreased 37% in the first quarter of 2027 compared to the fourth quarter of 2026, primarily due to community investments made in the fourth quarter of 2026. SG&A expenses increased 61% compared to the first quarter of 2026, primarily due to higher employee compensation. 
+
+
+Interest Income (Expense), Net: Interest income (expense) improved in the first quarter of 2027 as compared to the fourth quarter of 2026, primarily due to an increase in interest income resulting from higher cash and investment balances. Interest income (expense) improved in the first quarter of 2027 as compared to the first quarter of 2026, primarily due to an increase in interest income resulting from higher cash and investment balances and a decrease in interest expense due to lower debt balances.
+
+
+Income Taxes: Our income tax (provision) benefit consisted of the following:
+
+First QuarterFourth QuarterFirst Quarter
+202720262026
+
+Income before taxes$55,249 $44,284 $6,069 
+Income tax (provision) benefit(8,038)(6,583)(829)
+Effective tax rate14.5 %14.9 %13.7 %
+
+
+The change in our effective tax rate for the first quarter of 2027 as compared to the fourth quarter of 2026 was primarily due to increased discrete tax benefits. The change in our effective tax rate for the first quarter of 2027 as compared to the first quarter of 2026 was primarily due to changes in profitability, which reduced the relative impact of discrete tax benefits. 
+
+
+Various tax reforms are being considered in multiple jurisdictions that, if enacted, contain provisions that could materially impact our tax expense. We continue to monitor the potential impact of these various tax reform proposals to our overall global effective tax rate and financial statements.
+
+
+Other: Further information can be found in the following notes contained in Item 1. Financial Statements, Notes to Consolidated Financial Statements:
+
+
+•Note 3. Cash and Investments
+•Note 8. Debt
+•Note 12. Equity Compensation Plans
+
+
+
+
+ 28
+
+
+Table of Contents
+
+
+Liquidity and Capital Resources
+
+
+Our primary source of liquidity is cash generated from operations. We also receive significant funding from government assistance and customer deposits associated with strategic customer agreements. From time to time, we have also obtained significant financing from capital markets and financial institutions. Cash generated from operations is highly dependent on selling prices for our products, which can vary significantly from period to period.
+
+
+Cash and marketable investments in debt securities totaled $119.13 billion as of December 3, 2026, and $73.45 billion as of September 3, 2026. Our cash and investments consist primarily of bank deposits, money market funds, and liquid investment-grade, fixed-income securities, which are diversified among industries and individual issuers. To mitigate credit risk, we invest in high-credit-quality issuers and, by policy, generally limit the concentration of credit exposure by restricting the amount of investments with any single obligor. To mitigate interest rate risk, we primarily invest in shorter term securities. As of December 3, 2026, $12.29 billion of our cash and marketable investments was held by our foreign subsidiaries.
+
+
+In 2026 and the first quarter of 2027, we executed strategic customer agreements with a number of customers. These agreements include binding commitments for specific contractually enforceable volumes over the multi-year contract terms. Strategic customer agreements often include substantial customer deposits that are returned to the customer if the customer meets the minimum purchase commitments. If the customer does not meet the minimum purchase commitments, we may retain all or a portion of the deposit. In connection with these strategic customer agreements and other sales agreements, we received cash deposits of $13.78 billion in the first quarter of 2027 and $12.75 billion in 2026, substantially all of which were classified as financing activities in our consolidated statements of cash flows. Nearly all of the deposits are scheduled to be repaid between 2028 and 2033. Certain strategic customer agreements also include terms requiring our customers to maintain letters of credit with third-party financial institutions. Our right to access such letters of credit is contingent upon the occurrence of specified events of default or breach by our customers. Letters of credit are not recognized as revenue unless an event of default or breach has occurred. The aggregate amount of letters of credit issued, or contractually committed to be issued, by third-party financial institutions was $6.65 billion as of December 3, 2026. In the event of customer default or breach, our contractual recovery rights may include proceeds from letters of credit, rights to decrement customer deposits, and other contractual remedies.
+
+
+We continuously evaluate alternatives for efficiently funding our capital expenditures and ongoing operations. As of December 3, 2026, $2.00 billion was available to draw under our Revolving Credit Facility. Funding of certain significant capital projects is also supported by the receipt of government incentives. Our incentives are conditioned upon achieving or maintaining certain outcomes and satisfying compliance requirements and are subject to reduction, termination, or clawback.
+
+
+To develop new product and process technology, support future growth, achieve operating efficiencies, and maintain product quality, we must continue to invest in manufacturing technologies, facilities and equipment, and R&D. We estimate capital expenditures for property, plant, and equipment, net of proceeds from government incentives, to be approximately $24 billion in the first six months of 2027 and higher in the second half of 2027. Actual amounts for 2027 will vary depending on market conditions and may vary from quarter to quarter due to the timing of expenditures and proceeds from government incentives. As of December 3, 2026, we had purchase obligations of approximately $5.06 billion for the acquisition of property, plant, and equipment, substantially all of which is expected to be paid within one year. For a description of other contractual obligations, such as finance leases and debt, see Item 1. Financial Statements, Notes to Consolidated Financial Statements, Note 8. Debt. 
+
+
+In addition to the supply capacity we generate through our proprietary product and process technology that increases bit density per wafer, we will need to add new DRAM wafer capacity to support projected memory demand in the second half of the decade and beyond. Following the enactment of the CHIPS Act, we announced plans to invest in leading-edge memory manufacturing sites in Idaho and New York, based on CHIPS Act support through grants and investment tax credits. 
+
+
+As part of this plan, in September 2022, we broke ground on a leading-edge memory manufacturing fab in Boise, Idaho. Construction of the fab began in October 2023, with first DRAM wafer output projected in mid-calendar 2027. In June 2025, in connection with certain amendments to our CHIPS Act agreements, we announced plans for a second leading-edge memory manufacturing fab in Idaho to serve growing market demand fueled by AI. 
+
+
+29 | 2027 Q1 10-Q
+
+Table of Contents
+
+
+Construction activities for the second Idaho fab began in 2026, and we expect to reach cleanroom readiness in late calendar 2028.
+
+
+Our investment plan for New York includes construction of a leading-edge DRAM memory manufacturing site, consisting of up to four fabs to be built over the next 20-plus years, in Clay, New York. In January 2026, we broke ground on our first New York fab. In July 2026, we achieved the first concrete pour for the foundation of that fab, marking the transition from site preparation into vertical construction. We expect initial wafer output in calendar 2030. We expect these new fabs to be key to meeting our requirements for additional wafer capacity, in line with industry demand trends and our objective of maintaining stable bit share. In December 2026, we announced plans to invest $25 billion in an advanced packaging manufacturing facility in Marcy, New York, to support our HBM roadmap and accelerate our advanced packaging capabilities.
+
+
+In 2026, we launched first production starts of our 1α (1-alpha) DDR4 technology in our Manassas, Virginia, fab, which will add to our capability to support the legacy product needs of our customers in auto, industrial, medical, aerospace and defense markets.
+
+
+In December 2024, we entered into direct funding agreements with the U.S. Department of Commerce for up to $6.1 billion in direct funding pursuant to the CHIPS Act for a planned fab in Boise, Idaho, and two planned fabs in Clay, New York. In June 2025, we entered into amendments to the direct funding agreements to add a second planned fab in Boise, Idaho, and allocate certain award funding to the second planned Idaho fab from the $6.1 billion grants previously awarded under the December 2024 direct funding agreements. The direct funding for up to $6.1 billion remains unchanged. In June 2025, we also entered into a direct funding agreement with the U.S. Department of Commerce for up to $275 million in direct funding to expand and modernize our fab in Manassas, Virginia. The grants under the funding agreements represent total CHIPS Act grants of up to $6.4 billion in connection with our U.S. manufacturing expansion and modernization projects. In addition, we announced plans to bring advanced HBM packaging capabilities to the United States.
+
+
+In addition to the CHIPS Act direct funding, we receive a 35% investment tax credit on qualified investments in U.S. semiconductor manufacturing under the CHIPS Act. We have also signed a non-binding term sheet with the State of New York that provides for up to $5.5 billion in funding for the planned four-fab facility over the next 20-plus years through a combination of tax credits for qualified capital investments and incentives for eligible new job wages.
+
+
+In August 2026, we announced the establishment of Micron Research Labs, a long-horizon research institution, supported by a planned investment of approximately $10 billion over the next decade to advance memory, compute and semiconductor manufacturing technologies.
+
+
+
+
+ 30
+
+Table of Contents
+
+
+Outside the United States, we are investing in manufacturing technologies, facilities and equipment, and R&D, and advancing our global back-end assembly and test network. These investments support our product portfolio and extend our ability to meet global market demand in the future. Planned investments and those underway include the following:
+
+
+•India: Our assembly and test facility in Gujarat commenced commercial shipments and started ramping production in 2026;
+•Japan: We broke ground in July 2026 on a new cleanroom project at our Hiroshima manufacturing facility as part of our ongoing modernization efforts to support future DRAM technology transitions, including HBM and other AI-driven memory products. The project will expand available cleanroom space and we expect initial output in the second half of calendar 2028, enhancing our advanced memory manufacturing capabilities and supporting future customer demand;
+•Singapore: We broke ground in January 2025 on an HBM advanced packaging facility to meaningfully expand our total advanced packaging capacity beginning in early calendar 2027. In January 2026, we broke ground on an additional advanced wafer fab facility located within our existing NAND manufacturing complex. This facility will provide additional cleanroom space when it becomes operational in the second half of calendar 2028, helping address growing market demand for NAND technology driven by the rapid expansion of AI and data-centric applications; and
+•Taiwan: We are modernizing and expanding our existing production capacity for DRAM and HBM products to meet rising market demand. In March 2026, we completed the acquisition of a wafer fabrication facility in Tongluo, Taiwan, from Powerchip Semiconductor Manufacturing Corporation. We expect this site to support meaningful product shipments from the existing fab beginning in mid-calendar 2027. Adding to the existing fab, we have begun construction of a similar-sized second cleanroom at this site.
+
+
+In certain countries outside of the United States, we receive or expect to receive government incentives related to our investments. The amounts of these government incentives generally offset a portion of our planned investments and require us to meet certain conditions in order to receive such incentives.
+
+
+In 2018, our Board of Directors authorized the discretionary repurchase of up to $10 billion of our outstanding common stock through open-market purchases, block trades, privately-negotiated transactions, derivative transactions, and/or pursuant to Rule 10b5-1 trading plans. In October 2026 and December 2026, our Board of Directors authorized increases in the amount authorized under this stock repurchase program of $33.00 billion and $36.00 billion, respectively. Subsequent to the first quarter of 2027, from December 9, 2026 through December 17, 2026, we repurchased 25 million shares of common stock for $19.12 billion. As of December 17, 2026, our total remaining authorization was $52.04 billion. Any repurchases made will be in accordance with our CHIPS Act direct funding agreements. Our stock repurchase program and the new authorizations have no expiration date, do not obligate us to acquire any common stock, and are subject to market conditions, restrictions applicable under our CHIPS Act direct funding agreements, and our ongoing determination of the best use of available cash. See Item 1. Financial Statements, Notes to Consolidated Financial Statements, Note 10. Equity.
+
+
+On December 17, 2026, our Board of Directors declared a quarterly dividend of $0.15 per share, payable in cash on January 13, 2027, to shareholders of record as of the close of business on December 28, 2026. The declaration and payment of any future cash dividends are at the discretion and subject to the approval of our Board of Directors. Our Board of Directors’ decisions regarding the amount and payment of dividends will depend on many factors, including, but not limited to, our financial condition, results of operations, capital requirements, business conditions, debt service obligations, contractual restrictions, industry practice, legal requirements, regulatory constraints, and other factors that our Board of Directors may deem relevant.
+
+
+We expect that our cash and investments, cash flows from operations, funding from government incentives, customer deposits under strategic customer agreements, and available financing will be sufficient to meet our requirements at least through the next 12 months and thereafter for the foreseeable future.
+
+
+
+
+31 | 2027 Q1 10-Q
+
+Table of Contents
+
+
+Cash Flows
+
+
+
+
+Three months endedDecember 3,
+2026November 27,
+2025
+
+Net cash provided by operating activities$48,248 $8,411 
+
+Net cash used for investing activities(35,859)(4,594)
+Net cash provided by (used for) financing activities11,616 (3,745)
+Effect of changes in currency exchange rates on cash, cash equivalents, and restricted cash112 14 
+Net increase in cash, cash equivalents, and restricted cash$24,117 $86 
+
+
+Operating Activities: Cash provided by operating activities reflects net income adjusted for certain non-cash items, including depreciation expense, amortization of intangible assets, stock-based compensation, and gains and losses on equity investments, and the effects of changes in operating assets and liabilities. 
+
+
+The increase in cash provided by operating activities for the first three months of 2027 as compared to the first three months of 2026 was primarily due to higher net income in the current year, adjusted for non-cash items, an increase in noncurrent liabilities largely due to higher noncurrent income taxes payable related to the implementation of Pillar Two and an increase in other current liabilities resulting mainly from higher consideration payable to customers for pricing adjustments. These increases were partially offset by a significant increase in receivables due to higher revenue in the first three months of 2027.
+
+
+Investing Activities: For the first three months of 2027, net cash used for investing activities consisted primarily of $21.84 billion of net outflows from purchases, maturities, and sales of available-for-sale securities, $13.21 billion of expenditures for property, plant, and equipment, and $2.02 billion of purchases of equity investments, partially offset by $1.45 billion of proceeds from government incentives to offset capital expenditures.
+
+
+For the first three months of 2026, net cash used for investing activities consisted primarily of $5.39 billion of expenditures for property, plant, and equipment, partially offset by $878 million of proceeds from government incentives to offset capital expenditures.
+
+
+Financing Activities: For the first three months of 2027, net cash provided by financing activities consisted primarily of $13.66 billion of proceeds from customer contract liability deposits related to our strategic customer agreements and other sales agreements; partially offset by $1.40 billion for the repurchases of common stock for withholdings on employee equity awards; $457 million of repayments of debt; and $175 million for the payments of dividends to shareholders. See Item 1. Financial Statements, Notes to Consolidated Financial Statements, Note 13. Revenue and Customer Contract Liabilities and Note 8. Debt.
+
+
+For the first three months of 2026, net cash used for financing activities consisted primarily of $2.94 billion of repayments of debt; $367 million for the repurchases of common stock for withholdings on employee equity awards; $300 million for the acquisition of 1.3 million shares of our common stock under our share repurchase authorization; and $134 million for payments of dividends to shareholders.
+
+
+
+Critical Accounting Estimates
+
+
+For a discussion of our critical accounting estimates, see Part II, Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations, Critical Accounting Estimates of our Annual Report on Form 10-K for the year ended September 3, 2026. There have been no significant changes to our critical accounting estimates since our Annual Report on Form 10-K for the year ended September 3, 2026.
+
+
+
+Recently Issued Accounting Standards
+
+
+See Part I, Item 1. Financial Statements, Notes to Consolidated Financial Statements, Note 2. Recently Issued Accounting Standards.
+
+
+
+
+ 32
+
+
+Table of Contents
+
+
+ITEM 3. 
