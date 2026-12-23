@@ -6,9 +6,14 @@ const rs = {};
 for (const t of ['V', 'LIN', 'LLY', 'MU', 'PG']) rs[t] = JSON.parse(fs.readFileSync(`${__dirname}/../public/data/research/${t}.json`));
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
 
-ok('hurdle uses adjusted beta', () => {
-  assert.strictEqual(E.adjBeta(1), 1);
-  assert.ok(Math.abs(E.hurdle(1, { rf: 5, erp: 5 }) - 0.10) < 1e-9);
+ok('cost of equity follows Morningstar: 4.5% + band beta x 4.5%, live rates ignored', () => {
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  assert.ok(near(E.hurdle(0.5, { rf: 5, erp: 5 }), 0.075));
+  assert.ok(near(E.hurdle(1.0, { rf: 9, erp: 9 }), 0.09));
+  assert.ok(near(E.hurdle(1.5, {}), 0.11));
+  assert.ok(near(E.hurdle(2.5, {}), 0.135));
+  assert.ok(near(E.hurdle(2.5, {}, { valuation: { systematic_risk: 'Below average' } }), 0.075), 'a named band wins');
+  assert.ok(near(E.hurdle(1, {}, { dcf: { coe: 0.0812 } }), 0.0812), 'the model figure wins');
 });
 ok('every research file has valid ordered scenarios', () => {
   for (const t in rs) for (const k of E.DRIVERS) {

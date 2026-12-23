@@ -17,9 +17,25 @@
 
   const round = (x, d) => { const k = Math.pow(10, d == null ? 2 : d); return Math.round(x * k) / k; };
 
-  /* CAPM hurdle with a Blume-adjusted beta (raw beta pulled a third of the way to 1). */
-  function adjBeta(beta) { return 0.67 * beta + 0.33; }
-  function hurdle(beta, rates) { return (rates.rf + adjBeta(beta) * rates.erp) / 100; }
+  /* Cost of equity, Morningstar's practice: not the live Treasury yield. A long-run 4.5% risk-free rate and a 4.5%
+     equity risk premium, and each company placed in one of four systematic-risk bands with a set implied beta, giving
+     7.5%, 9.0%, 11.0% or 13.5%. The band comes from the research file when it names one, otherwise from the
+     five-year beta, nearest band. A company with an Excel model uses the model's figure (identical by construction). */
+  const MS_RF = 4.5, MS_ERP = 4.5;
+  // Morningstar's published bands: cost of equity 7.5%, 9.0%, 11.0%, 13.5% (implied betas 0.67, 1.00, 1.44, 2.00).
+  const BANDS = [{ name: 'Below average', coe: 7.5, upto: 0.835 }, { name: 'Average', coe: 9.0, upto: 1.22 },
+    { name: 'Above average', coe: 11.0, upto: 1.72 }, { name: 'Very high', coe: 13.5, upto: Infinity }];
+  BANDS.forEach((b) => { b.beta = (b.coe - 4.5) / 4.5; });
+  function riskBand(beta, research) {
+    const named = research && research.valuation && research.valuation.systematic_risk;
+    const b = named ? BANDS.find((x) => x.name.toLowerCase() === String(named).toLowerCase()) : null;
+    return b || BANDS.find((x) => (beta == null ? 1 : beta) < x.upto);
+  }
+  function adjBeta(beta) { return riskBand(beta).beta; }
+  function hurdle(beta, rates, research) {
+    if (research && research.dcf && research.dcf.coe != null) return research.dcf.coe;
+    return riskBand(beta, research).coe / 100;
+  }
 
   function driverValue(research, key, scen, overrides) {
     const d = research.drivers[key];
@@ -76,7 +92,7 @@
     opts = opts || {};
     const overrides = opts.overrides || null;
     const price = market.price;
-    const hr = hurdle(market.beta, rates);
+    const hr = hurdle(market.beta, rates, research);
     const sc = {};
     for (const k of ['bear', 'base', 'bull']) sc[k] = runScenario(research, price, k, overrides);
     const p = normProbs(research.probs, opts.tilt);
@@ -103,7 +119,7 @@
 
   /* Revenue growth that would make the base case earn exactly the hurdle: what the price already assumes. */
   function impliedGrowth(research, market, rates, opts) {
-    const hr = hurdle(market.beta, rates);
+    const hr = hurdle(market.beta, rates, research);
     const f = (g) => runScenario(research, market.price, 'base', Object.assign({}, (opts && opts.overrides) || {}, { rev_cagr: g })).irr - hr;
     let lo = -30, hi = 60;
     if (f(lo) > 0) return lo;
@@ -317,7 +333,7 @@
     opts = opts || {};
     const price = market.price;
     const pe0 = price / research.base.eps0;
-    const hr = research.dcf ? research.dcf.coe : hurdle(market.beta, rates);
+    const hr = hurdle(market.beta, rates, research);
     const one = (scen) => {
       const v = valueOf(research, market, rates, scen, opts.overrides);
       return Object.assign(v, { pe: v.value / v.eps1, ret: v.value / price - 1 + v.dps1 / price });
@@ -443,7 +459,7 @@
       const value = v0 * (1 + k) - dps1;
       return { value, intrinsic: v0, multiple: value / p[1].eps, multipleLabel: 'implied P/E', basis: v0, basisLabel: 'value per share today', eps1: p[1].eps, dps1, p };
     }
-    const hr = hurdle(market.beta, rates);
+    const hr = hurdle(market.beta, rates, research);
     if (m === 'book') {
       const g = v.g / 100, k = bookRoll(research, market, scen, overrides);
       const mult = Math.max(0.3, (k.roe - g) / Math.max(hr - g, 0.01));
@@ -473,7 +489,7 @@
     const d = (research.valuation && research.valuation.dcf) || {};
     const cf0 = d.cf0 != null ? d.cf0 : d.basis === 'mid-cycle earnings' ? midCycleEps(research, 'base', null).eps : research.base.eps0;
     if (!(cf0 > 0)) return null;
-    const r = hurdle(market.beta, rates), gt = (d.terminal_g != null ? d.terminal_g : 3) / 100, n = d.years || 10;
+    const r = hurdle(market.beta, rates, research), gt = (d.terminal_g != null ? d.terminal_g : 3) / 100, n = d.years || 10;
     if (r <= gt + 0.005) return null;
     const pv = (g) => { let s = 0, cf = cf0; for (let t = 1; t <= n; t++) { cf *= 1 + g; s += cf / Math.pow(1 + r, t); } return s + (cf * (1 + gt)) / (r - gt) / Math.pow(1 + r, n); };
     let lo = -0.3, hi = 0.8;
@@ -566,7 +582,7 @@
 
   return {
     DRIVERS, DRIVER_META, STANCES, dcfValue, LENS_CHECKS, RATINGS, METHOD_LABEL, VARIANT_MIN, path, target, valueOf, reverseDCF, variantOf, impliedPart, peValue, baseRate, realityChecks, methodOf, driverLabel, midCycleEps,
-    adjBeta, hurdle, runScenario, evaluate, impliedGrowth, sensitivity, overridesFrom, diff, challenge,
+    adjBeta, hurdle, riskBand, BANDS, MS_RF, MS_ERP, runScenario, evaluate, impliedGrowth, sensitivity, overridesFrom, diff, challenge,
     profile, lensRead, lightValuation, technicalRead, baselineChange, rebaseFromFiling, normProbs, stanceOf, round
   };
 });

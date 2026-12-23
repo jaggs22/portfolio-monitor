@@ -68,6 +68,8 @@
       return null;
     }
     const rates = () => state.data.market.rates;
+    // Morningstar's practice: a band cost of equity on a long-run 4.5% risk-free rate, not today's Treasury yield.
+    const bandNote = (t) => { const m = mkOf(t), r = research(t); const b = E.riskBand(m ? m.beta : null, r); return `${b.name} systematic risk (Morningstar band, long-run 4.5% risk-free)`; };
     function mkOf(t) {
       const m = state.data.market.stocks[t];
       if (!m) return null;
@@ -967,7 +969,7 @@
         stat('Rating', h('span', { class: ratingKind(c.rating) === 'ok' ? 'up' : ratingKind(c.rating) === 'bad' ? 'down' : '' }, c.rating), '±5 pts vs cost of equity'),
         stat('12-month target', fmt.px(c.pt), fmt.spct(c.upside, 1) + ' upside'),
         stat('Total return', fmt.spct(c.totalReturn, 1), 'incl. ' + fmt.pct(c.divYield, 1) + ' dividend'),
-        stat('Cost of equity', fmt.pct(c.hurdle), `${rates().rf}% + beta × ${rates().erp}%`)));
+        stat('Cost of equity', fmt.pct(c.hurdle), bandNote(t))));
       out.push(block('How the target is built', h('p', { class: 'small muted', style: { margin: '0 0 8px' } }, h('b', null, E.METHOD_LABEL[c.method] + '. '), methodWhy(t, c)),
         h('div', { class: 'card derive' }, deriveRows(t, c, e),
           h('div', { class: 'dv' }, h('span', null, `Downside case (${caseText(c, 'bear')})`), h('b', null, fmt.px(c.bear.value))),
@@ -1208,7 +1210,7 @@
       out.push(h('div', { class: 'stats boxed' },
         stat('Expected return', fmt.pct(shown.expectedIrr), 'a year over ' + r.horizon + ' years, probability-weighted'),
         stat('Edge over hurdle', fmt.pts(shown.edge), yours ? 'with your disputes' : base.conviction + ' conviction'),
-        stat('Hurdle', fmt.pct(shown.hurdle), `${rates().rf}% + beta × ${rates().erp}%`),
+        stat('Hurdle', fmt.pct(shown.hurdle), bandNote(t)),
         stat('Price implies', E.impliedGrowth(r, m, rates(), { overrides: overrides(t) }).toFixed(1) + '%', 'revenue growth a year')));
       if (!(rv && rv.thesis_long)) out.push(h('p', { class: 'read' }, r.header.thesis));
       const sc = shown.scenarios, pr = shown.probs;

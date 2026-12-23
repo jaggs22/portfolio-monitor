@@ -457,14 +457,27 @@ def build(ticker, d):
     sh_q, sh_end, sh_src = latest_shares(fund)
     I["shares"] = kv(ws, r, "Diluted shares (millions)", sh_q, F_MM1, sh_src); r += 1
     I["mcap"] = kv(ws, r, "Market capitalisation", f"={I['price']}*{I['shares']}", F_MM, "Price x diluted shares", BLACK); r += 1
-    rf = _num(rates.get("rf"))
-    I["rf"] = kv(ws, r, "Risk-free rate (US 10-year Treasury)", rf / 100 if rf is not None else None, F_PCT, rates.get("rf_src", "")); r += 1
-    erp = _num(rates.get("erp"))
-    I["erp"] = kv(ws, r, "Equity risk premium", erp / 100 if erp is not None else None, F_PCT, rates.get("erp_src", ""), key=True); r += 1
+    # Cost of equity, Morningstar's practice: a long-run 4.5% risk-free rate and 4.5% equity risk premium (not today's
+    # Treasury yield), and the company placed in one of four systematic-risk bands (7.5%, 9.0%, 11.0%, 13.5%).
+    rf_live = _num(rates.get("rf"))
+    I["rf_live"] = kv(ws, r, "US 10-year Treasury yield today (memo)", rf_live / 100 if rf_live is not None else None, F_PCT,
+                      (rates.get("rf_src", "") + ". Used only to read the company's credit spread; valuation uses the long-run rate below").strip(". ")); r += 1
+    I["rf"] = kv(ws, r, "Risk-free rate, long-run (Morningstar)", 0.045, F_PCT, "Morningstar's normalised assumption: a long-run rate, not today's yield", key=True); r += 1
+    I["erp"] = kv(ws, r, "Equity risk premium (Morningstar)", 0.045, F_PCT, "Morningstar's long-run equity risk premium", key=True); r += 1
     beta = _num(prof.get("beta"))
-    I["beta"] = kv(ws, r, "Raw beta", beta, F_NUM2, "Yahoo Finance (5-year monthly against the S&P 500)"); r += 1
-    I["abeta"] = kv(ws, r, "Adjusted beta (Blume)", f"=0.67*{I['beta']}+0.33", F_NUM2, "Raw beta pulled a third of the way to 1, as the app's cost of equity does", BLACK); r += 1
-    I["coe"] = kv(ws, r, "Cost of equity (CAPM)", f"={I['rf']}+{I['abeta']}*{I['erp']}", F_PCT, "Risk-free + adjusted beta x equity risk premium; same hurdle the app uses", BLACK, bold=True); r += 1
+    I["beta"] = kv(ws, r, "Five-year beta", beta, F_NUM2, "Yahoo Finance (5-year monthly against the S&P 500); places the company in a band"); r += 1
+    named = str(((res.get("valuation") or {}).get("systematic_risk")) or "")
+    I["band_named"] = kv(ws, r, "Systematic-risk band set by the research (optional)", named, None,
+                         "Below average, Average, Above average or Very high. Blank: the band nearest the five-year beta", key=True); r += 1
+    I["band"] = kv(ws, r, "Systematic-risk band used",
+                   f'=IF({I["band_named"]}<>"",{I["band_named"]},IF(N({I["beta"]})<0.835,"Below average",IF(N({I["beta"]})<1.22,"Average",IF(N({I["beta"]})<1.72,"Above average","Very high"))))',
+                   None, "Nearest of Morningstar's implied betas 0.67, 1.00, 1.44, 2.00 (cut-offs halfway between)", BLACK); r += 1
+    I["band_coe"] = kv(ws, r, "Band cost of equity (Morningstar)",
+                       f'=IF({I["band"]}="Below average",0.075,IF({I["band"]}="Average",0.09,IF({I["band"]}="Above average",0.11,0.135)))',
+                       F_PCT, "Morningstar's bands: 7.5%, 9.0%, 11.0%, 13.5% (long-run real market return plus 2.0-2.5% inflation, plus or minus the systematic premium)", BLACK); r += 1
+    I["abeta"] = kv(ws, r, "Implied beta", f"=({I['band_coe']}-{I['rf']})/{I['erp']}", F_NUM2, "Band cost of equity less the risk-free rate, over the equity risk premium", BLACK); r += 1
+    I["crp"] = kv(ws, r, "Country risk premium", 0, F_PCT, "Morningstar adds one for companies reporting outside the US where the country warrants it; 0 for the US and UK", key=True); r += 1
+    I["coe"] = kv(ws, r, "Cost of equity", f"={I['band_coe']}+{I['crp']}", F_PCT, "Band cost of equity plus any country risk premium; the hurdle for the rating", BLACK, bold=True); r += 1
 
     sec_head("Balance sheet at the latest reported quarter (USD millions)")
     for k, lab in (("total_debt", "Total debt"), ("cash", "Cash and equivalents"), ("st_investments", "Short-term investments"),
@@ -487,14 +500,14 @@ def build(ticker, d):
 
     sec_head("Cost of capital and long-run growth")
     I["kd_raw"] = kv(ws, r, "Pre-tax cost of debt, last fiscal year", None, F_PCT, "Interest expense / average total debt (filled below)", BLACK); r_kd = r; r += 1
-    I["kd"] = kv(ws, r, "Pre-tax cost of debt used", None, F_PCT, "Bounded between the risk-free rate and risk-free + 4 points, so capitalised interest or tiny debt cannot distort it", BLACK); r_kd2 = r; r += 1
+    I["kd"] = kv(ws, r, "Pre-tax cost of debt used", None, F_PCT, "Long-run risk-free rate plus the company's credit spread (its borrowing cost over today's Treasury, bounded 0.5 to 4 points)", BLACK); r_kd2 = r; r += 1
     I["tax_wacc"] = kv(ws, r, "Tax rate for the debt shield", None, F_PCT, "First forecast year's tax rate (Assumptions)", GREEN); r_tw = r; r += 1
-    I["we"] = kv(ws, r, "Equity weight", f"=IFERROR({I['mcap']}/({I['mcap']}+{I['q_total_debt']}),1)", F_PCT, "Market value of equity / (equity + book debt)", BLACK); r += 1
+    I["we"] = kv(ws, r, "Equity weight", f"=IFERROR({I['mcap']}/({I['mcap']}+{I['q_total_debt']}),1)", F_PCT, "Market value of equity / (equity + debt), the long-run capital structure proxy", BLACK); r += 1
     I["wacc"] = kv(ws, r, "WACC", None, F_PCT, "Equity weight x cost of equity + debt weight x after-tax cost of debt", BLACK, bold=True); r_wacc = r; r += 1
     I["g"] = kv(ws, r, "Terminal growth", ((res.get("valuation") or {}).get("dcf") or {}).get("terminal_g", 3) / 100, F_PCT,
                 "3% unless the research file sets one: the engine's reverse-DCF default, below long-run nominal GDP", key=True); r += 1
     I["ronic"] = kv(ws, r, "Return on new invested capital at the start of the fade (RONIC)", None, F_PCT,
-                    "Default: the three-year average return on tangible invested capital (what new investment earns; acquisition premiums excluded), bounded between the WACC and 40%. It falls in a straight line to the WACC over the "
+                    "Company-adjusted return on tangible invested capital: research-year adjusted earnings plus after-tax interest, over tangible equity plus net debt (what new investment earns, acquisition premiums excluded; the same non-GAAP basis as the cash flows), bounded between the WACC and 40%. It falls in a straight line to the WACC over the "
                     "Stage II fade (below); after that new investment earns only its cost, so growth adds no value (Koller, Goedhart and Wessels, Valuation)", BLACK, key=True); r_ronic = r; r += 1
     I["anchor"] = kv(ws, r, "Long-run growth anchor for the revenue fade", 0.04, F_PCT, "Long-run nominal US GDP growth (pipeline/models.py GDP_ANCHOR)", key=True); r += 1
     I["decay"] = kv(ws, r, "Share of the growth gap that survives each year", 0.75, F_PCT, "pipeline/models.py DECAY: growth beyond year 3 fades toward the anchor", key=True); r += 1
@@ -849,8 +862,10 @@ def build(ticker, d):
 
     # Inputs that needed IS/BS rows
     ws = inputs
-    ws[I["kd_raw"].replace("$", "")] = f"=IFERROR({IS.ref('interest_expense', last)}/AVERAGE({BS.ref('total_debt', last)},{BS.ref('total_debt', max(0, last - 1))}),{I['rf']}+0.01)"
-    ws[I["kd"].replace("$", "")] = f"=MIN(MAX({I['kd_raw']},{I['rf']}),{I['rf']}+0.04)"
+    ws[I["kd_raw"].replace("$", "")] = f"=IFERROR({IS.ref('interest_expense', last)}/AVERAGE({BS.ref('total_debt', last)},{BS.ref('total_debt', max(0, last - 1))}),N({I['rf_live']})+0.01)"
+    # Morningstar: the same long-run risk-free rate plus a credit spread that reflects the company's credit risk. The spread
+    # is read from what the company actually pays over today's Treasury, bounded 0.5 to 4 points.
+    ws[I["kd"].replace("$", "")] = f"={I['rf']}+MIN(MAX({I['kd_raw']}-N({I['rf_live']}),0.005),0.04)"
     ws[I["tax_wacc"].replace("$", "")] = f"=Assumptions!{A.col(nh)}{a_row['tax']}"
     ws[I["wacc"].replace("$", "")] = f"={I['we']}*{I['coe']}+(1-{I['we']})*{I['kd']}*(1-{I['tax_wacc']})"
     ws[I["g2"].replace("$", "")] = f"=MIN(MAX(Assumptions!{A.col(nh + N_FC - 1)}{a_row['g']},{I['g']}),0.08)"
@@ -924,7 +939,15 @@ def build(ticker, d):
         # premiums paid in past acquisitions; negative tangible capital (not measurable) takes the 40% cap.
         rr_ = RT.rows["roic_t"]
         c3 = [RT.col(j) for j in range(max(0, last - 2), last + 1)]
-        inputs[I["ronic"].replace("$", "")] = f"=MIN(MAX(IFERROR(AVERAGE(Ratios!{c3[0]}{rr_}:{c3[-1]}{rr_}),0.4),{I['wacc']}),0.4)"
+        if research_path:
+            # Same basis as the cash flows: company-adjusted earnings plus after-tax interest, over tangible invested
+            # capital (tangible equity + net debt). GAAP returns understate it where adjusted earnings exclude amortisation,
+            # stock pay or mark-to-market swings (NextEra), which would value growth at the wrong return.
+            adj = (f"({I['r_eps0']}*{I['r_sh0']}+{I['kd']}*{I['q_total_debt']}*(1-{I['tax_wacc']}))"
+                   f"/({I['q_tbv']}+{I['q_netdebt']})")
+            inputs[I["ronic"].replace("$", "")] = f"=MIN(MAX(IF(({I['q_tbv']}+{I['q_netdebt']})>0,{adj},0.4),{I['wacc']}),0.4)"
+        else:
+            inputs[I["ronic"].replace("$", "")] = f"=MIN(MAX(IFERROR(AVERAGE(Ratios!{c3[0]}{rr_}:{c3[-1]}{rr_}),0.4),{I['wacc']}),0.4)"
     else:
         inputs[I["ronic"].replace("$", "")] = f"={I['coe']}"
     # ------------------------------------------------ Valuation
@@ -1999,6 +2022,8 @@ def extract(path, summary):
         lab, v = iv.cell(r, 1).value, iv.cell(r, 2).value
         if isinstance(lab, str) and isinstance(v, (int, float)) and not isinstance(v, bool):
             out["inputs"][lab] = round(v, 6)
+        elif lab == "Systematic-risk band used" and isinstance(v, str):
+            out["inputs"][lab] = v
     def cellval(ref):
         sh_, c_ = ref.rsplit("!", 1)
         sh_ = sh_.strip("'")

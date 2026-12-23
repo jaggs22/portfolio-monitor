@@ -94,7 +94,7 @@
       h('tbody', null, sens.rows.map((r, i) => h('tr', null, h('th', { scope: 'row' }, fmt.pct(r[0], 1)), r.slice(1).map((x, j) => h('td', { class: i === 2 && j === 2 ? 'sel' : '' }, num(x) === null ? '–' : '$' + x.toFixed(0)))))))) : null;
     const st = m.stages || {};
     const needs = m.needs_input || [];
-    const rate = bank ? inp['Cost of equity (CAPM)'] : inp['WACC'];
+    const rate = bank ? (inp['Cost of equity'] != null ? inp['Cost of equity'] : inp['Cost of equity (CAPM)']) : inp['WACC'];
     return h('div', null,
       h('div', { class: 'row-actions', style: { justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' } },
         h('p', { class: 'read', style: { margin: 0, flex: 1, minWidth: '240px' } },
@@ -109,7 +109,7 @@
           stat('Model value', needs.length ? '–' : fmt.px(v['Value per share (USD)']), m.method),
           stat('Share price', fmt.px(v['Share price (USD)'])),
           stat('Upside', needs.length ? '–' : fmt.spct(v['Upside / (downside)'], 1))]),
-        stat(bank ? 'Cost of equity' : 'WACC', fmt.pct(rate, 1), `risk-free ${fmt.pct(inp['Risk-free rate (US 10-year Treasury)'], 2)}`),
+        stat(bank ? 'Cost of equity' : 'WACC', fmt.pct(rate, 1), inp['Systematic-risk band used'] ? `${inp['Systematic-risk band used']} band · cost of equity ${fmt.pct(inp['Cost of equity'], 1)}` : `risk-free ${fmt.pct(inp['Risk-free rate (US 10-year Treasury)'], 2)}`),
         stat('Moat and fade', `${inp['Economic moat'] || '–'} · ${num(st.n) !== null ? yrs(st.n) : '–'}`, 'excess returns after year 10'),
         bank ? stat('Price / tangible book', fmt.mult(v['Implied price / tangible book'])) : stat('Value beyond year 10', fmt.pct(st.tvshare, 0), 'share of enterprise value'),
         stat('Value band', st.band || '–', inp['Uncertainty'] ? `${inp['Uncertainty']} uncertainty: buy below ${fmt.px(st.buy)}` : null)),
