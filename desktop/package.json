@@ -11,7 +11,7 @@
     "dist:linux": "npm run prepare-web && electron-builder --linux AppImage",
     "release:win": "npm run prepare-web && electron-builder --win nsis --x64 --publish always"
   },
-  "author": "Jagannadh Rao Vijapurapu",
+  "author": "Jagannadha Rao Surya Vijapurapu",
   "devDependencies": {
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
@@ -42,6 +42,14 @@
       {
         "from": "web",
         "to": "web"
+      },
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "../NOTICE",
+        "to": "NOTICE.txt"
       }
     ],
     "asar": true,
@@ -85,5 +93,6 @@
         "releaseType": "release"
       }
     ]
-  }
+  },
+  "license": "Apache-2.0"
 }

@@ -1,0 +1,8 @@
+Moat Monitor
+Copyright 2026 Jagannadha Rao Surya Vijapurapu
+
+The source code in this repository (the web app in public/*.js, public/*.html and public/*.css, the
+pipeline in pipeline/, the server in worker/, the desktop app in desktop/, tests and workflows) is
+licensed under the Apache License, Version 2.0. See LICENSE.
+
+The research content is not covered by that licence. See RESEARCH-LICENSE.md.
