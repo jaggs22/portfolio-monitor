@@ -186,6 +186,24 @@ def _match(d, end, tol=6):
     return None
 
 
+def merge_facts(*docs):
+    """Combine companyfacts documents (a company and its predecessor). Entries are pooled per concept and unit;
+    statement building already keeps the latest-filed value for each period."""
+    out = {"facts": {}}
+    for d in docs:
+        if not d:
+            continue
+        for k in ("cik", "entityName"):
+            out.setdefault(k, d.get(k))
+        for ns, block in (d.get("facts") or {}).items():
+            tgt = out["facts"].setdefault(ns, {})
+            for name, c in (block or {}).items():
+                t = tgt.setdefault(name, {"label": c.get("label"), "units": {}})
+                for unit, xs in (c.get("units") or {}).items():
+                    t["units"].setdefault(unit, []).extend(xs or [])
+    return out
+
+
 _DA_NAME = re.compile(r"^(Cost)?Depreciation(Depletion|And|Amortization)", re.I)
 _DA_SKIP = re.compile(r"Accumulated|Deferred|Tax|Accretion(?!Net)|PerShare|Percent|Rate|Capitalized|Discontinued", re.I)
 

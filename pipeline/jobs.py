@@ -149,6 +149,13 @@ def job_fundamentals(sec_http, yf_fetch, out, tickers=None, now=None, ciks=None)
         try:
             if sym in ciks:
                 facts = sec_http.json(sec.FACTS.format(cik=ciks[sym]))
+                pre = config.PREDECESSOR_CIKS.get(sym)
+                if pre and pre != ciks[sym]:
+                    try:
+                        facts = sec.merge_facts(facts, sec_http.json(sec.FACTS.format(cik=pre)))
+                        notes.append(f"History before the reorganisation from the predecessor filer (CIK {pre})")
+                    except Exception as e:  # noqa: BLE001
+                        errors.append(f"{sym} sec predecessor: {e}")
                 stmt = sec.build_statements(facts)
                 stmt["annual"]["provenance"] = sec.provenance(facts, stmt)
                 stmt["meta"]["cik"] = ciks[sym]

@@ -42,6 +42,11 @@ MARKET_SYMBOLS = {
 }
 
 
+# A company that reorganised under a new holding company files under a new CIK whose XBRL history starts at the
+# change. Its earlier filings stay under the predecessor's CIK, so both are read and merged (newer filings win).
+PREDECESSOR_CIKS = {"XOM": "0000034088"}  # Exxon Mobil before its 2026 reorganisation
+
+
 def ciks():
     """CIK per ticker, from the committed market file so the app and the pipeline agree."""
     try:

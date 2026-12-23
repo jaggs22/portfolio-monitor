@@ -20,3 +20,12 @@ def test_discover_company_tag():
     st = sec.build_statements(facts)
     da = st["annual"]["rows"]["da"]
     assert da[-1] == 22000.0 and da[0] == 20000.0, da
+
+
+def test_merge_predecessor_history():
+    new = {"facts": {"us-gaap": {"Revenues": {"units": {"USD": [fy("2025-10-01", "2026-09-30", 1.0, "10-Q")]}}}}}
+    old = {"facts": {"us-gaap": {"Revenues": {"units": {"USD": [fy("2024-01-01", "2024-12-31", 300e9), fy("2025-01-01", "2025-12-31", 320e9)]}},
+                                 "DepreciationDepletionAndAmortization": {"units": {"USD": [fy("2025-01-01", "2025-12-31", 23e9)]}}}}}
+    m = sec.merge_facts(new, old)
+    assert len(m["facts"]["us-gaap"]["Revenues"]["units"]["USD"]) == 3
+    assert m["facts"]["us-gaap"]["DepreciationDepletionAndAmortization"]["units"]["USD"][0]["val"] == 23e9
