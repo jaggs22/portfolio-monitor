@@ -472,7 +472,6 @@
           c.capped ? h('div', { class: 'small cap-note' }, `Held at Equal weight: the return says ${c.capped.from}, but there is no variant view.`) : null,
           cm ? h('div', { class: 'small' }, h('b', null, 'Your view: '), `${cm.rating}, ${fmt.px(cm.pt)}`) : null,
           h('span', { class: 'btn small', style: { alignSelf: 'flex-start' } }, 'How we get there')) : null,
-        window.MoatModels && window.MoatModels.heroStrip ? window.MoatModels.heroStrip(t, X) : null,
         mode === 'report' ? null : rv ? callText(t, rv) : r ? h('p', { class: 'headline' }, r.header.one_liner) : null,
         mode === 'report' || !kit.viewPrompt ? null : kit.viewPrompt(t),
         mode === 'report' ? null : scorecard(t),
