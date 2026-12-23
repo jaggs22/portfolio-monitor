@@ -173,7 +173,7 @@
   const keysOf = (prefix) => { try { return Object.keys(localStorage).filter((k) => k.startsWith(prefix)); } catch (e) { return []; } };
   const store = {
     get: (k, fb) => raw.get(scoped(k), fb),
-    set: (k, v) => raw.set(scoped(k), v),
+    set: (k, v) => { const ok = raw.set(scoped(k), v); SYNC.touch(k); return ok; },
     account: () => raw.get('account', null),
     token: () => raw.get('auth_token', null),
     user: () => { const a = raw.get('account', null); return a ? a.fullName : null; },
@@ -193,6 +193,63 @@
     },
     updateAccount(account) { raw.set('account', account); },
     signOut() { raw.del('account'); raw.del('auth_token'); raw.del('user'); }
+  };
+
+  /* ---------- account sync ---------- */
+  /* The workspace follows the account. Research work (notes, disputes, your own research, settings) and chat
+     history are saved to the server a moment after they change, and fetched on sign-in on any device; the newer
+     copy wins. The book has its own sync in app.js. Attached documents and AI keys stay on the device. */
+  const RESEARCH_KEYS = ['notes', 'disputes', 'tilt', 'deepen', 'feedback', 'myresearch', 'peers', 'ranker'];
+  const sectionOf = (k) => (RESEARCH_KEYS.includes(k) ? 'research' : /^chat:/.test(k) ? 'chat' : null);
+  const chatPack = () => {
+    const mine = `u:${(raw.get('account', {}) || {}).id}:chat:`;
+    const out = {};
+    keysOf(mine).forEach((k) => { const xs = raw.get(k, []); if (Array.isArray(xs) && xs.length) out[k.slice(mine.length - 5)] = { xs: xs.slice(-20).map((m) => ({ role: m.role, content: String(m.content || '').slice(0, 3000), via: m.via })), at: Math.max(0, ...xs.map((m) => m.at || 0)) }; });
+    // keep the newest conversations within the server's 100 KB per section
+    let keys = Object.keys(out);
+    while (keys.length && JSON.stringify(out).length > 95000) { const old = keys.reduce((a, b) => ((out[a].xs.length <= out[b].xs.length) ? a : b)); delete out[old]; keys = Object.keys(out); }
+    const flat = {}; Object.keys(out).forEach((k) => { flat[k] = out[k].xs; });
+    return flat;
+  };
+  const SYNC = {
+    timers: {}, quiet: false,
+    touch(k) {
+      const sec = sectionOf(k);
+      if (!sec || SYNC.quiet || !raw.get('auth_token', null)) return;
+      clearTimeout(SYNC.timers[sec]);
+      SYNC.timers[sec] = setTimeout(() => SYNC.push(sec), 2000);
+    },
+    pack(sec) {
+      if (sec === 'chat') return chatPack();
+      const d = {}; RESEARCH_KEYS.forEach((k) => { const v = raw.get(scoped(k), undefined); if (v !== undefined) d[k] = v; });
+      return d;
+    },
+    async push(sec) {
+      if (!window.Auth) return;
+      let data = SYNC.pack(sec);
+      if (JSON.stringify(data).length > 100000 && sec === 'research' && data.myresearch) data = Object.assign({}, data, { feedback: undefined });
+      const r = await window.Auth.api('data', { section: sec, data }).catch(() => null);
+      if (r && r.ok) raw.set(scoped('synced:' + sec), r.data.updatedAt);
+    },
+    /* On sign-in: take the server's copy of each section that is newer than this device's. True if anything changed. */
+    async pull() {
+      if (!window.Auth || !raw.get('auth_token', null)) return false;
+      const r = await window.Auth.api('data').catch(() => null);
+      const secs = r && r.ok && r.data && r.data.sections;
+      if (!secs) return false;
+      let changed = false;
+      SYNC.quiet = true;
+      try {
+        ['research', 'chat'].forEach((sec) => {
+          const s = secs[sec];
+          if (!s || !s.data || (raw.get(scoped('synced:' + sec), 0) || 0) >= (s.updatedAt || 0)) return;
+          Object.keys(s.data).forEach((k) => { if (s.data[k] !== undefined && s.data[k] !== null) raw.set(scoped(k), s.data[k]); });
+          raw.set(scoped('synced:' + sec), s.updatedAt);
+          changed = true;
+        });
+      } finally { SYNC.quiet = false; }
+      return changed;
+    }
   };
 
   /* ---------- theme ---------- */
@@ -268,6 +325,6 @@
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && stack.length) closeWin(); });
 
-  window.UI = { h, fmt, icon, logo, MARK, pill, chg, eyebrow, seg, btn, empty, note, stat, disclose, spark, shareBar, store, applyTheme, isDark, toast,
+  window.UI = { SYNC, h, fmt, icon, logo, MARK, pill, chg, eyebrow, seg, btn, empty, note, stat, disclose, spark, shareBar, store, applyTheme, isDark, toast,
     win: { open: openWin, close: closeWin, refresh: refreshWin, depth: () => stack.length, top: () => stack[stack.length - 1] } };
 })();

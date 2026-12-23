@@ -35,6 +35,12 @@
         return r;
       } catch (e) { rec.status = 'error'; render(); return { text: 'Tool failed: ' + (e.message || e), isError: true }; }
     }
+    // What the model read of each attached document for this answer.
+    function readNote(read) {
+      if (!read || !read.length) return null;
+      return h('small', { class: 'ch-via' }, 'Read: ' + read.map((x) => (x.whole ? `${x.name} (all)` : x.pages && x.pages.length ? `${x.name}, pages ${x.pages.join(', ')} of ${x.total}` : `${x.name} (best-matching parts)`)).join('; ')
+        + (read.some((x) => !x.whole) && choice() !== 'byok' ? '. Connect your own AI for whole documents.' : ''));
+    }
     function toolChips(list) {
       if (!list || !list.length) return null;
       const lab = { asking: 'waiting for you', running: 'running', done: 'used', error: 'failed', denied: 'declined' };
@@ -168,6 +174,10 @@
       if (mine.length) lines.push(`Investor's disputes: ${mine.map((d) => `${d.driver} ${d.from} -> ${d.to}${d.note ? ' (' + d.note + ')' : ''}`).join('; ')}.`);
       const ns = notesOf(t);
       if (ns.length) lines.push(`Investor's own research notes: ${ns.map((n) => n.text).join(' | ')}`);
+      const my = CO.MR.get(t);
+      if (my.call) lines.push(`Investor's own call (in addition to the house call): ${my.call.rating}, target $${Number(my.call.pt).toFixed(2)}${my.call.why ? ' because ' + my.call.why : ''}.`);
+      if (my.thesis) lines.push(`Investor's own thesis: ${my.thesis}`);
+      if ((my.pending || []).length) lines.push(`Changes waiting for the investor to accept in My research: ${my.pending.map((p) => CO.MR.describe(t, p)).join('; ')}.`);
       return lines.join('\n');
     }
 
@@ -186,8 +196,17 @@
     }
     function parseTags(text) {
       const acts = [];
-      const clean = text.replace(/\[\[(note|dispute):\s*([^\]]+)\]\]/gi, (_, kind, body) => {
-        if (kind.toLowerCase() === 'note') acts.push({ kind: 'note', text: body.trim() });
+      const clean = text.replace(/\[\[(note|dispute|thesis|call|open|refresh):\s*([^\]]+)\]\]/gi, (_, kind, body) => {
+        const g0 = (k) => { const m = body.match(new RegExp(k + '\\s*=\\s*([^=]+?)(?=\\s+\\w+\\s*=|$)')); return m ? m[1].trim() : null; };
+        kind = kind.toLowerCase();
+        if (kind === 'note') acts.push({ kind: 'note', text: body.trim() });
+        else if (kind === 'thesis') acts.push({ kind: 'thesis', text: body.trim().slice(0, 4000) });
+        else if (kind === 'call') {
+          const rating = ['Overweight', 'Equal weight', 'Underweight'].find((x) => x.toLowerCase() === String(g0('rating') || '').toLowerCase());
+          const pt = Number(String(g0('target') || '').replace(/[^0-9.]/g, ''));
+          if (rating && pt > 0) acts.push({ kind: 'call', rating, pt, reason: g0('reason') || '' });
+        } else if (kind === 'open') acts.push({ kind: 'open', panel: body.trim().toLowerCase() });
+        else if (kind === 'refresh') acts.push({ kind: 'refresh' });
         else {
           const g = (k) => { const m = body.match(new RegExp(k + '\\s*=\\s*([^=]+?)(?=\\s+\\w+\\s*=|$)')); return m ? m[1].trim() : null; };
           const driver = g('driver'), value = Number(String(g('value') || '').replace(/[^0-9.\-]/g, ''));
@@ -200,7 +219,25 @@
 
     /* ---------- actions the model proposes, confirmed by the investor ---------- */
     function actionCard(t, a) {
+      if (a.kind === 'refresh') {
+        const b = btn('Refresh now', async () => { b.disabled = true; await kit.reload(); b.replaceWith(h('span', { class: 'ch-done' }, 'Refreshed: latest prices, filings and models loaded.')); }, 'small primary');
+        return h('div', { class: 'ch-act' }, h('div', { class: 'ch-act-t' }, h('span', { class: 'eyebrow' }, 'Refresh data'), h('p', null, 'Load the latest prices, filings and model outputs, and rerun every call.')), b);
+      }
       if (!t) return null;
+      if (a.kind === 'open') {
+        const id = a.panel;
+        if (id === 'myresearch') return h('div', { class: 'ch-act' }, h('div', { class: 'ch-act-t' }, h('span', { class: 'eyebrow' }, 'Open'), h('p', null, 'My research on ' + nameOf(t))), btn('Open', () => kit.go(`c/${t}/mine`), 'small'));
+        if (!CO.WINS[id] && !(window.CompanyExt || []).some((x) => x.id === id)) return null;
+        return h('div', { class: 'ch-act' }, h('div', { class: 'ch-act-t' }, h('span', { class: 'eyebrow' }, 'Open'), h('p', null, (CO.WINS[id] && CO.WINS[id].title) || 'Financial model')), btn('Open', () => { if (kit.currentTicker() !== t) kit.go('c/' + t); setTimeout(() => CO.openWin(t, id), 50); }, 'small'));
+      }
+      if (a.kind === 'thesis' || a.kind === 'call') {
+        const b = btn('Send to My research', () => {
+          CO.MR.propose(t, Object.assign({ from: 'chat' }, a));
+          b.replaceWith(h('span', { class: 'ch-done' }, h('span', null, 'Waiting for you in My research. '), h('button', { type: 'button', class: 'linkish', onclick: () => kit.go(`c/${t}/mine`) }, 'Review it')));
+        }, 'small primary');
+        return h('div', { class: 'ch-act' }, h('div', { class: 'ch-act-t' }, h('span', { class: 'eyebrow' }, a.kind === 'thesis' ? 'Your thesis' : 'Your call'),
+          h('p', null, a.kind === 'thesis' ? a.text : `${a.rating}, target ${fmt.px(a.pt)}`), a.reason ? h('small', null, a.reason) : null, h('small', null, 'Goes beside the house research, never over it.')), b);
+      }
       if (a.kind === 'note') {
         const b = btn([icon('plus'), 'Save to my research'], () => { addNote(t, a.text); b.replaceWith(h('span', { class: 'ch-done' }, 'Saved to your research on ' + nameOf(t))); }, 'small');
         return h('div', { class: 'ch-act' }, h('div', { class: 'ch-act-t' }, h('span', { class: 'eyebrow' }, 'Your view'), h('p', null, a.text)), b);
@@ -210,11 +247,10 @@
       const from = r.drivers[a.driver].base;
       if (from === a.value) return null;
       const before = CO.callOf(t, true);
-      const b = btn('Apply to my view', () => {
-        state.disputes = state.disputes.filter((x) => !(x.ticker === t && x.driver === a.driver)).concat([{ id: t + '-' + a.driver, ticker: t, driver: a.driver, to: a.value, from, reason: 'chat', note: a.reason, ts: Date.now() }]);
-        kit.save(); kit.render();
+      const b = btn('Apply to my research', () => {
+        CO.MR.change(t, CO.MR.describe(t, { kind: 'driver', driver: a.driver, value: a.value }), () => CO.MR.setDriver(t, a.driver, a.value, a.reason));
         const after = CO.callOf(t, true);
-        b.replaceWith(h('span', { class: 'ch-done' }, `Applied. Your target ${fmt.px(before.pt)} → ${fmt.px(after.pt)}, ${after.rating}.`));
+        b.replaceWith(h('span', { class: 'ch-done' }, `Applied to My research. Your model ${fmt.px(before.pt)} → ${fmt.px(after.pt)}, ${after.rating}. `, h('button', { type: 'button', class: 'linkish', onclick: () => CO.MR.undo(t) }, 'Undo')));
       }, 'small primary');
       return h('div', { class: 'ch-act' }, h('div', { class: 'ch-act-t' }, h('span', { class: 'eyebrow' }, 'Change an assumption'), h('p', null, `${m.label}: ${from} → ${a.value} ${m.unit}`), a.reason ? h('small', null, a.reason) : null), b);
     }
@@ -266,7 +302,7 @@
           body.append(h('div', { class: 'ch-msg me' }, h('div', { class: 'ch-bub' }, m.content), save));
         } else {
           const { clean, acts } = parseTags(m.content);
-          body.append(h('div', { class: 'ch-msg ai' }, toolChips(m.tools), h('div', { class: 'ch-bub' }, md(clean)), m.fresh && i === xs.length - 1 ? acts.map((a) => actionCard(t, a)) : null, m.via ? h('small', { class: 'ch-via' }, 'via ' + m.via.replace(/^(models\/|@cf\/[^/]+\/|[a-z-]+\/)/, '')) : null));
+          body.append(h('div', { class: 'ch-msg ai' }, toolChips(m.tools), h('div', { class: 'ch-bub' }, md(clean)), m.fresh && i === xs.length - 1 ? acts.map((a) => actionCard(t, a)) : null, m.via ? h('small', { class: 'ch-via' }, 'via ' + m.via.replace(/^(models\/|@cf\/[^/]+\/|[a-z-]+\/)/, '')) : null, readNote(m.read)));
         }
       });
       if (busy && turnTools.length) body.append(h('div', { class: 'ch-msg ai' }, toolChips(turnTools)));
@@ -288,13 +324,15 @@
     async function send(q) {
       const text = String(q || '').trim();
       if (!text || busy || locked()) return;
-      const key = keyOf(ctxT), xs = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via, tools: m.tools }));
+      const key = keyOf(ctxT), xs = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via, tools: m.tools, read: m.read }));
       xs.push({ role: 'user', content: text });
       saveHist(key, xs);
       busy = true; render();
       let reply = null, err = null, via = '';
       const docIds = D ? attachedOf(key) : [];
-      const docCtx = docIds.length ? await D.contextBlock(docIds, choice() === 'byok' ? 150000 : 12000) : '';
+      const docBudget = choice() === 'byok' ? 150000 : 12000;
+      const docCtx = docIds.length ? await D.contextBlock(docIds, docBudget, text) : '';
+      const docRead = docIds.length ? await D.coverage(docIds, docBudget, text) : null;
       const ctxAll = docCtx + contextFor(ctxT);
       if (choice() === 'byok') {
         const who = byok();
@@ -306,8 +344,8 @@
           if (!reply) { reply = null; err = 'No answer this time. Try again, or pick another model.'; }
         } catch (e) { err = `${who.provider}: ${e.message || e}`; }
         busy = false; live = '';
-        const ys0 = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via, tools: m.tools }));
-        ys0.push({ role: 'assistant', content: reply || err, fresh: !!reply, via, tools: turnTools.length ? turnTools.map((x) => ({ server: x.server, name: x.name, status: x.status })) : undefined });
+        const ys0 = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via, tools: m.tools, read: m.read }));
+        ys0.push({ role: 'assistant', content: reply || err, fresh: !!reply, via, read: docRead, tools: turnTools.length ? turnTools.map((x) => ({ server: x.server, name: x.name, status: x.status })) : undefined });
         turnTools = [];
         saveHist(key, ys0);
         render();
@@ -341,13 +379,14 @@
         if (typeof j.left === 'number') { quota = Object.assign({}, quota || { on: true }, { left: j.left, cap: j.cap != null ? j.cap : quota && quota.cap, used: j.used != null ? j.used : quota && quota.used, resets_at: j.resets_at || (quota && quota.resets_at) }); if (kit.onQuota) kit.onQuota(quota); }
       } catch (e) { err = 'No connection. Your message is kept; try again when you are online.'; }
       busy = false; live = '';
-      const ys = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via, tools: m.tools }));
-      ys.push({ role: 'assistant', content: reply || err, fresh: !!reply, via });
+      const ys = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via, tools: m.tools, read: m.read }));
+      ys.push({ role: 'assistant', content: reply || err, fresh: !!reply, via, read: docRead });
       saveHist(key, ys);
       render();
     }
     function open(t, opts) {
       ctxT = t && state.uniMap[t] ? t : null;
+      if (opts && opts.draft) setTimeout(() => { const ta = panel && panel.querySelector('textarea'); if (ta) { ta.value = opts.draft; ta.focus(); } }, 30);
       if (!panel) {
         const ta = h('textarea', { rows: '1', placeholder: 'Ask a question or share your view…', 'aria-label': 'Message' });
         const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; };

@@ -52,6 +52,27 @@ jobs:
             v="${!k}"
             if [ -n "$v" ]; then printf '%s' "$v" | npx wrangler secret put "$k" --config worker/wrangler.toml >/dev/null && echo "$k set"; else echo "$k not provided"; fi
           done
+      - name: Live check (sign-in, data, quotes)
+        if: env.HAS_TOKEN == 'true'
+        env:
+          SITE: https://portfolio-monitor.jagannadh-rao22.workers.dev
+        run: |
+          sleep 20
+          fail=0
+          check() { code=$(curl -s -o /tmp/body -w '%{http_code}' "$@"); echo "$code $*"; }
+          check "$SITE/"; [ "$code" = 200 ] || fail=1
+          check "$SITE/api/auth/me"; [ "$code" = 401 ] || { echo "::error::sign-in API should answer 401 when signed out"; fail=1; }
+          email="smoke$(date +%s)$RANDOM@example.invalid"; pw="Smoke$(date +%s)x"
+          check -X POST -H 'content-type: application/json' -d "{\"fullName\":\"Smoke Test\",\"email\":\"$email\",\"password\":\"$pw\"}" "$SITE/api/auth/signup"
+          [ "$code" = 201 ] || { echo "::error::sign-up failed: $(cat /tmp/body)"; fail=1; }
+          tok=$(python3 -c "import json;print(json.load(open('/tmp/body')).get('token',''))" 2>/dev/null)
+          if [ -n "$tok" ]; then
+            check -H "authorization: Bearer $tok" "$SITE/api/auth/me"; [ "$code" = 200 ] || { echo "::error::session not accepted"; fail=1; }
+            check -X POST -H "authorization: Bearer $tok" -H 'content-type: application/json' -d "{\"password\":\"$pw\"}" "$SITE/api/auth/delete"; echo "test account removed ($code)"
+          fi
+          check "$SITE/api/live?symbols=MSFT"; [ "$code" = 200 ] || { echo "::warning::live quotes unavailable: $(head -c 300 /tmp/body)"; }
+          check "$SITE/api/models"; [ "$code" = 200 ] || echo "::warning::/api/models did not answer 200"
+          exit $fail
       - name: Deploy skipped
         if: env.HAS_TOKEN != 'true'
         run: echo "::warning::CLOUDFLARE_API_TOKEN is not set, so nothing was deployed. Add the secrets (see the comment at the top of this file) or use Cloudflare's Git integration."

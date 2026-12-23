@@ -470,20 +470,22 @@
           h('div', { class: 'stance' }, h('b', null, c.rating), pill('Target ' + fmt.px(c.pt), ratingKind(c.rating) || 'info')),
           h('div', { class: 'small muted' }, `${fmt.spct(c.upside, 1)} upside · ${fmt.spct(c.totalReturn, 1)} total return · cost of equity ${fmt.pct(c.hurdle)}`),
           c.capped ? h('div', { class: 'small cap-note' }, `Held at Equal weight: the return says ${c.capped.from}, but there is no variant view.`) : null,
-          cm ? h('div', { class: 'small' }, h('b', null, 'Your view: '), `${cm.rating}, ${fmt.px(cm.pt)}`) : null,
+          cm ? h('div', { class: 'small' }, h('b', null, 'Your model: '), `${cm.rating}, ${fmt.px(cm.pt)}`) : null,
+          MR.get(t).call ? h('div', { class: 'small' }, h('b', null, 'Your call: '), `${MR.get(t).call.rating}, ${fmt.px(MR.get(t).call.pt)}`) : null,
           h('span', { class: 'btn small', style: { alignSelf: 'flex-start' } }, 'How we get there')) : null,
-        mode === 'report' ? null : rv ? callText(t, rv) : r ? h('p', { class: 'headline' }, r.header.one_liner) : null,
-        mode === 'report' || !kit.viewPrompt ? null : kit.viewPrompt(t),
-        mode === 'report' ? null : scorecard(t),
-        rv && mode !== 'report' ? h('div', { class: 'args' }, eyebrow('Key arguments'), rv.arguments.map((a) => disclose([h('b', { class: 'arg-l' }, a.label), h('span', { class: 'arg-t' }, fill(t, a.text).split('. ')[0].replace(/\.$/, '') + '.')], fill(t, a.text)))) : null,
+        mode === 'report' || mode === 'mine' ? null : rv ? callText(t, rv) : r ? h('p', { class: 'headline' }, r.header.one_liner) : null,
+        mode === 'report' || mode === 'mine' || !kit.viewPrompt ? null : kit.viewPrompt(t),
+        mode === 'report' || mode === 'mine' ? null : scorecard(t),
+        rv && mode === 'quick' ? h('div', { class: 'args' }, eyebrow('Key arguments'), rv.arguments.map((a) => disclose([h('b', { class: 'arg-l' }, a.label), h('span', { class: 'arg-t' }, fill(t, a.text).split('. ')[0].replace(/\.$/, '') + '.')], fill(t, a.text)))) : null,
         h('div', { class: 'co-meta' },
           next ? pill(`${next.label.replace(/ \(.*\)/, '')} · ${fmt.dayShort(next.date)}${next.confirmed ? '' : ' (unconfirmed)'}`, 'info') : null,
           rv ? pill('Review as of ' + fmt.date(rv.as_of), '') : null,
           rv ? h('span', { class: 'small muted', style: { alignSelf: 'center' } }, rv.basis) : null));
       const toggle = h('div', { class: 'view-toggle' },
-        seg([['quick', 'Quick view'], ['report', 'Detailed sell-side analysis']], isReport ? 'report' : 'quick', (m) => kit.setMode(t, m), 'View'),
+        seg([['quick', 'Quick view'], ['report', 'Detailed sell-side analysis']].concat(r ? [['mine', 'My research' + (MR.pendingOf(t).length ? ` (${MR.pendingOf(t).length})` : '')]] : []), isReport ? 'report' : mode === 'mine' ? 'mine' : 'quick', (m) => kit.setMode(t, m), 'View'),
         isReport ? btn([icon('ext'), 'Download PDF'], () => window.print(), 'primary small') : h('span', { class: 'small muted' }, 'Tap any tile to open it'));
       if (isReport) return [hero, toggle, kit.report(t)];
+      if (mode === 'mine' && r) return [hero, toggle, myPage(t)];
       const order = [['business', tBusiness], ['moat', tMoat], ['financials', tFinancials], ['balance', tBalance], ['management', tManagement],
         ['valuation', tValuation], ['thesis', tThesis], ['risks', tRisks], ['price', tPrice], ['news', tNews]];
       EXT.forEach((x) => { const i = order.findIndex((o) => o[0] === x.after); order.splice(i < 0 ? order.length : i + 1, 0, [x.id, (tt) => x.tile(tt, X)]); });
@@ -497,6 +499,120 @@
         h('div', { style: { flex: 1, minWidth: '240px' } }, h('h3', null, 'Deepen this name'),
           h('p', { class: 'small muted', style: { marginTop: '4px' } }, 'Adds segments, peers, scenarios and risks built from the latest filings, like Linde, Lilly and Visa.')),
         btn(asked ? 'Requested' : 'Request deep research', () => kit.requestDeepen(t), asked ? '' : 'primary', { disabled: asked }));
+    }
+
+    /* ================= my research: the investor's own research, beside the house research ================= */
+    /* Saved per account (synced). Each change keeps a version, so any change can be undone; changes the chat
+       proposes wait as cards until the investor accepts them. The house research is never edited. */
+    const MR = {
+      all: () => store.get('myresearch', {}) || {},
+      get: (t) => MR.all()[t] || {},
+      pendingOf: (t) => MR.get(t).pending || [],
+      put(t, o) { const a = MR.all(); a[t] = Object.assign({}, a[t] || {}, o); store.set('myresearch', a); },
+      snap(t) { const x = MR.get(t); return { thesis: x.thesis || '', call: x.call || null, disputes: state.disputes.filter((d) => d.ticker === t) }; },
+      // record the state before a change, then apply it
+      change(t, label, fn) {
+        const v = (MR.get(t).versions || []).concat([{ at: Date.now(), label, snap: MR.snap(t) }]).slice(-20);
+        MR.put(t, { versions: v });
+        fn();
+        MR.put(t, { updatedAt: Date.now() });
+        kit.save(); kit.render(); win.refresh();
+      },
+      undo(t) {
+        const v = (MR.get(t).versions || []).slice();
+        const last = v.pop();
+        if (!last) return;
+        state.disputes = state.disputes.filter((d) => d.ticker !== t).concat(last.snap.disputes || []);
+        MR.put(t, { thesis: last.snap.thesis, call: last.snap.call, versions: v, updatedAt: Date.now() });
+        kit.save(); kit.render(); win.refresh();
+        toast('Undone: ' + last.label);
+      },
+      setDriver(t, driver, value, note) {
+        const r = researchOf(t);
+        state.disputes = state.disputes.filter((x) => !(x.ticker === t && x.driver === driver)).concat([{ id: t + '-' + driver, ticker: t, driver, to: value, from: r.drivers[driver].base, reason: 'forecast', note: note || '', ts: Date.now() }]);
+      },
+      propose(t, p) {
+        const xs = MR.pendingOf(t).filter((x) => !(x.kind === p.kind && (p.kind !== 'driver' || x.driver === p.driver)));
+        MR.put(t, { pending: xs.concat([Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now() }, p)]).slice(-12) });
+        kit.render();
+      },
+      drop(t, id) { MR.put(t, { pending: MR.pendingOf(t).filter((x) => x.id !== id) }); kit.render(); win.refresh(); },
+      accept(t, id) {
+        const p = MR.pendingOf(t).find((x) => x.id === id);
+        if (!p) return;
+        MR.change(t, MR.describe(t, p), () => {
+          if (p.kind === 'thesis') MR.put(t, { thesis: p.text });
+          if (p.kind === 'call') MR.put(t, { call: { rating: p.rating, pt: p.pt, why: p.reason || '', at: Date.now() } });
+          if (p.kind === 'driver') MR.setDriver(t, p.driver, p.value, p.reason);
+          MR.put(t, { pending: MR.pendingOf(t).filter((x) => x.id !== id) });
+        });
+      },
+      describe(t, p) {
+        if (p.kind === 'thesis') return 'Thesis rewritten';
+        if (p.kind === 'call') return `Your call: ${p.rating}, ${fmt.px(p.pt)}`;
+        const r = researchOf(t), m = E.DRIVER_META[p.driver];
+        return `${m ? E.driverLabel(r, p.driver) : p.driver}: ${r ? r.drivers[p.driver].base : ''} → ${p.value} ${m ? m.unit : ''}`;
+      }
+    };
+    const RATINGS = ['Overweight', 'Equal weight', 'Underweight'];
+    function pendingCard(t, p) {
+      const before = callOf(t, true);
+      let preview = null;
+      if (p.kind === 'driver') {
+        const keep = state.disputes;
+        MR.setDriver(t, p.driver, p.value, p.reason);
+        const after = callOf(t, true);
+        state.disputes = keep;
+        preview = before && after ? `Your model: ${before.rating} ${fmt.px(before.pt)} → ${after.rating} ${fmt.px(after.pt)}` : null;
+      }
+      return h('div', { class: 'card mr-pend' },
+        h('div', { class: 'ev-top' }, eyebrow(p.from === 'chat' ? 'Proposed in the chat' : 'Proposed'), h('small', { class: 'muted' }, fmt.ago(p.at))),
+        h('b', null, MR.describe(t, p)),
+        p.kind === 'thesis' ? h('p', { class: 'read' }, p.text) : null,
+        p.reason ? h('p', { class: 'small muted' }, p.reason) : null,
+        preview ? h('p', { class: 'small' }, preview) : null,
+        h('div', { class: 'row-actions' }, btn('Accept', () => MR.accept(t, p.id), 'small primary'), btn('Dismiss', () => MR.drop(t, p.id), 'small ghost')));
+    }
+    function myPage(t) {
+      const r = researchOf(t), rv = review(t), m = mkOf(t);
+      const x = MR.get(t), c = callOf(t, false), cm = callOf(t, true), ov = overrides(t) || {};
+      const pend = MR.pendingOf(t), vers = x.versions || [];
+      // the assumptions that move the call: with the DCF, revenue growth and the adjusted net margin
+      const DRV = r.dcf ? E.DRIVERS.filter((k) => k === 'rev_cagr' || k === 'margin_end') : E.DRIVERS;
+      const drvNote = r.dcf ? note('These two drive the three-stage DCF behind the call. Cost of capital, reinvestment and moat years are in the Excel model (Financial model tile).') : null;
+      const col = (title, sub, ...kids) => h('div', { class: 'mr-col' }, h('div', { class: 'mr-head' }, eyebrow(title), sub ? h('small', { class: 'muted' }, sub) : null), ...kids);
+      const callBox = (k) => k ? h('div', { class: 'stance' }, h('b', null, k.rating), pill('Target ' + fmt.px(k.pt), ratingKind(k.rating) || 'info')) : h('p', { class: 'small muted' }, 'None set.');
+      // your own call, in addition to the house call
+      const rSel = h('select', { 'aria-label': 'Your rating' }, RATINGS.map((v) => h('option', { value: v }, v)));
+      const ptIn = h('input', { type: 'number', step: '0.01', inputmode: 'decimal', 'aria-label': 'Your 12-month target', placeholder: '12-month target' });
+      const whyIn = h('input', { type: 'text', maxlength: '200', 'aria-label': 'Why', placeholder: 'Why, in a sentence' });
+      rSel.value = x.call ? x.call.rating : (cm || c || {}).rating || 'Equal weight';
+      ptIn.value = x.call ? x.call.pt : cm ? cm.pt.toFixed(2) : '';
+      whyIn.value = x.call ? x.call.why || '' : '';
+      const ta = h('textarea', { class: 'mr-thesis', rows: '7', maxlength: '4000', placeholder: 'Your thesis on ' + nameOf(t) + '. What you believe, why, and what would prove you wrong.', 'aria-label': 'Your thesis' });
+      ta.value = x.thesis || '';
+      const house = col('House research', rv ? 'Moat Monitor · ' + fmt.date(rv.as_of) : 'Moat Monitor',
+        h('section', { class: 'block' }, h('h3', null, 'The call'), callBox(c), c ? note(`${fmt.spct(c.totalReturn, 1)} total return vs ${fmt.pct(c.hurdle)} cost of equity. ${methodShort ? methodShort(c) : ''}`) : null),
+        h('section', { class: 'block' }, h('h3', null, 'Thesis'), ...((rv && rv.thesis_long) ? rv.thesis_long.map((p) => h('p', { class: 'read' }, fill(t, p))) : [h('p', { class: 'read' }, r.header.thesis)])),
+        h('section', { class: 'block' }, h('h3', null, 'Key assumptions'), h('div', { class: 'card' }, DRV.map((k) => h('div', { class: 'mr-drv' }, h('span', null, E.driverLabel(r, k)), h('b', null, `${r.drivers[k].base} ${E.DRIVER_META[k].unit}`)))), drvNote));
+      const mine = col('My research', x.updatedAt ? 'Last changed ' + fmt.ago(x.updatedAt) : 'Yours alone. Saved to your account.',
+        pend.length ? h('section', { class: 'block' }, h('h3', null, `Waiting for you (${pend.length})`), pend.map((p) => pendingCard(t, p))) : null,
+        h('section', { class: 'block' }, h('h3', null, 'Your call'), h('p', { class: 'small muted' }, 'Your own rating and target, shown in addition to the house call. Your model below reruns the house model with your assumptions.'),
+          h('div', { class: 'grid g3' }, h('label', { class: 'fld' }, 'Rating', rSel), h('label', { class: 'fld' }, 'Target ($)', ptIn), h('label', { class: 'fld' }, 'Why', whyIn)),
+          h('div', { class: 'row-actions' },
+            btn(x.call ? 'Update my call' : 'Set my call', () => { const pt = Number(ptIn.value); if (!(pt > 0)) { toast('Enter a target price.'); return; } MR.change(t, `Your call: ${rSel.value}, ${fmt.px(pt)}`, () => MR.put(t, { call: { rating: rSel.value, pt, why: whyIn.value.trim(), at: Date.now() } })); }, 'small primary'),
+            x.call ? btn('Clear', () => MR.change(t, 'Your call cleared', () => MR.put(t, { call: null })), 'small ghost') : null),
+          cm && hasMine(t) ? note(`Your model (house model with your assumptions): ${cm.rating}, ${fmt.px(cm.pt)}, ${fmt.spct(cm.totalReturn, 1)} total return.`) : null,
+          x.call && m ? note(`Your call implies ${fmt.spct(x.call.pt / m.price - 1, 1)} from ${fmt.px(m.price)}.`) : null),
+        h('section', { class: 'block' }, h('h3', null, 'Your thesis'), ta,
+          h('div', { class: 'row-actions' }, btn('Save thesis', () => { if (ta.value.trim() === (x.thesis || '')) { toast('No change.'); return; } MR.change(t, 'Thesis edited', () => MR.put(t, { thesis: ta.value.trim() })); }, 'small primary'),
+            btn([icon('chat'), 'Work on it in the chat'], () => kit.openChat && kit.openChat(t, `Help me write my own thesis on ${nameOf(t)}. Push back where the research disagrees.`), 'small'))),
+        h('section', { class: 'block' }, h('h3', null, 'Your assumptions'), h('div', { class: 'card' }, DRV.map((k) => h('div', { class: 'mr-drv' + (ov[k] !== undefined ? ' changed' : '') },
+          h('span', null, E.driverLabel(r, k)), h('b', null, ov[k] !== undefined ? `${ov[k]} ${E.DRIVER_META[k].unit}` : 'Same as house'), btn(ov[k] !== undefined ? 'Edit' : 'Change', () => openDispute(t, k), 'small ghost'))))),
+        h('section', { class: 'block' }, h('h3', null, 'Your notes'), (kit.notesOf ? kit.notesOf(t) : []).length ? h('ul', { class: 'mr-notes' }, kit.notesOf(t).map((n) => h('li', null, n.text, ' ', h('small', { class: 'muted' }, fmt.ago(n.at))))) : h('p', { class: 'small muted' }, 'Notes you save from the chat appear here.')),
+        h('section', { class: 'block' }, h('h3', null, 'History'), vers.length ? h('ol', { class: 'mr-hist' }, vers.slice().reverse().slice(0, 8).map((v) => h('li', null, v.label, ' ', h('small', { class: 'muted' }, fmt.ago(v.at))))) : h('p', { class: 'small muted' }, 'Every change is kept here and can be undone.'),
+          vers.length ? btn('Undo last change', () => MR.undo(t), 'small') : null));
+      return h('section', { class: 'mr' }, house, mine);
     }
 
     /* ================= windows ================= */
@@ -1303,6 +1419,6 @@
       })), note('Collected automatically; links go to the publisher. Not curated or rated.'));
     }
 
-    return { page, openWin, load, finSourceNote, priceOf, mkOf, evalFor, researchOf, review, tripStatus, statusKind, stanceKind, peerStats, sliceBars, dat, WINS, finSnapshot, mixView, mappedRows, periodLabel, callOf, estimates, estTable, consensusOf, caseText, methodShort, methodWhy, variantFacts, checkFacts, midYears, relPerf, fill, framework, ratingKind, benchOf, rates };
+    return { MR, page, openWin, load, finSourceNote, priceOf, mkOf, evalFor, researchOf, review, tripStatus, statusKind, stanceKind, peerStats, sliceBars, dat, WINS, finSnapshot, mixView, mappedRows, periodLabel, callOf, estimates, estTable, consensusOf, caseText, methodShort, methodWhy, variantFacts, checkFacts, midYears, relPerf, fill, framework, ratingKind, benchOf, rates };
   };
 })();

@@ -108,6 +108,44 @@ function parseLive(sym, body) {
   };
 }
 
+/* Quote sources in order: Yahoo (two hosts), then Stooq's CSV feed. A name is only missing when all three fail. */
+const YAHOO2 = 'https://query2.finance.yahoo.com/v8/finance/chart/';
+const STOOQ = 'https://stooq.com/q/l/?f=sd2t2ohlcvp&h&e=csv&s=';
+function parseStooq(sym, text) {
+  const [head, row] = String(text || '').trim().split(/\r?\n/);
+  if (!head || !row) return null;
+  const k = head.toLowerCase().split(','), v = row.split(',');
+  const g = (n) => { const i = k.indexOf(n); const x = i < 0 ? NaN : Number(v[i]); return Number.isFinite(x) ? x : null; };
+  const price = g('close'), prev = g('prev');
+  if (price == null || price <= 0) return null;
+  const d = v[k.indexOf('date')], t = v[k.indexOf('time')];
+  const time = d && /^\d{4}-\d\d-\d\d$/.test(d) ? Math.floor(Date.parse(`${d}T${/^\d\d:\d\d:\d\d$/.test(t) ? t : '21:00:00'}Z`) / 1000) : null;
+  return { symbol: sym, price, prev_close: prev, change: prev != null ? +(price - prev).toFixed(4) : null, change_pct: prev ? +(((price / prev) - 1) * 100).toFixed(3) : null,
+    time, currency: 'USD', exchange: 'Stooq', day_high: g('high'), day_low: g('low'), volume: g('volume'), source: 'stooq' };
+}
+async function quoteOne(s, f) {
+  const errs = [];
+  for (const base of [YAHOO, YAHOO2]) {
+    try {
+      const r = await f(`${base}${encodeURIComponent(s)}?range=1d&interval=1d`, { headers: { 'user-agent': UA, accept: 'application/json' }, cf: { cacheTtl: 15, cacheEverything: true } });
+      if (!r.ok) throw new Error('status ' + r.status);
+      const q = parseLive(s, await r.json());
+      if (q) return { q };
+      errs.push('no quote');
+    } catch (e) { errs.push(e.message); }
+  }
+  if (/^[A-Z.]{1,6}$/.test(s)) {
+    try {
+      const r = await f(STOOQ + encodeURIComponent(s.toLowerCase().replace('.', '-') + '.us'), { headers: { 'user-agent': UA }, cf: { cacheTtl: 30, cacheEverything: true } });
+      if (!r.ok) throw new Error('status ' + r.status);
+      const q = parseStooq(s, await r.text());
+      if (q) return { q };
+      errs.push('stooq: no quote');
+    } catch (e) { errs.push('stooq: ' + e.message); }
+  }
+  return { err: errs.join('; ') };
+}
+
 async function live(url, f, cache, request) {
   const raw = (url.searchParams.get('symbols') || '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
   const syms = [...new Set(raw)].slice(0, 20);
@@ -116,16 +154,12 @@ async function live(url, f, cache, request) {
   return cached(cache, key, 20, async () => {
     const out = {}, errors = [];
     await Promise.all(syms.map(async (s) => {
-      try {
-        const r = await f(`${YAHOO}${encodeURIComponent(s)}?range=1d&interval=1d`, { headers: { 'user-agent': UA, accept: 'application/json' }, cf: { cacheTtl: 15, cacheEverything: true } });
-        if (!r.ok) throw new Error('status ' + r.status);
-        const q = parseLive(s, await r.json());
-        if (!q) throw new Error('no quote');
-        out[s] = q;
-      } catch (e) { errors.push(`${s}: ${e.message}`); }
+      const x = await quoteOne(s, f);
+      if (x.q) out[s] = x.q; else errors.push(`${s}: ${x.err}`);
     }));
     const ok = Object.keys(out).length > 0;
-    return json({ asof: new Date().toISOString(), delayed: true, source: 'Yahoo Finance chart feed', quotes: out, errors }, ok ? 200 : 502, ok ? 20 : 0);
+    const usedStooq = Object.values(out).some((q) => q.source === 'stooq');
+    return json({ asof: new Date().toISOString(), delayed: true, source: usedStooq ? 'Yahoo Finance chart feed, with Stooq where Yahoo failed' : 'Yahoo Finance chart feed', quotes: out, errors }, ok ? 200 : 502, ok ? 20 : 0);
   });
 }
 
@@ -133,7 +167,7 @@ async function live(url, f, cache, request) {
 
 /* ---------- chat: a ladder of free models, key(s) kept on the server ----------
    The browser sends the conversation plus a context block built from the research it already shows. The model
-   answers from that context only. Replies may end with [[note: ...]] or [[dispute: ...]] tags, which the app turns
+   answers from that context only. Replies may end with [[note|dispute|thesis|call|open|refresh: ...]] tags, which the app turns
    into one-tap actions; nothing about the conversation is stored on the server.
    Every rung is a free tier with its own quota. A request walks down the ladder, strongest first. A rung that says
    it is rate-limited is skipped (a "cooldown") for a minute, or for an hour if it says its daily quota is spent, so
@@ -148,7 +182,11 @@ Rules:
 - When the user shares their own research or view, take it seriously: say what in the CONTEXT supports it, what argues against it, and what evidence would settle it.
 - Then, if their view is worth keeping, end with one line: [[note: <their view in one sentence, in their voice>]]
 - If their view implies a specific number for one of the model's assumptions that differs from the base case, also add one line: [[dispute: driver=<rev_cagr|margin_end|share_chg|exit_pe> value=<number in the same units as the CONTEXT> reason=<under 12 words>]]
-- Only use those tags for the user's own views, never for your own suggestions, and never more than one of each.`;
+- If the user asks you to rewrite or update their own research on the FOCUS stock, end with one line: [[thesis: <their thesis in two to four sentences, in their voice>]]
+- If the user states their own rating or price target, add: [[call: rating=<Overweight|Equal weight|Underweight> target=<number> reason=<under 12 words>]]
+- If the answer is best seen in a panel, add one line: [[open: <business|moat|financials|balance|management|valuation|thesis|risks|price|news|model|myresearch>]]
+- If the user asks for the latest prices, filings or model, add: [[refresh: data]]
+- Only use those tags for the user's own views or requests, never for your own suggestions, and never more than one of each. Every change goes to the user's own research, beside the house research, and waits for their tap.`;
 const LADDER = [
   { id: 'gemini', key: 'GEMINI_API_KEY', kind: 'gemini', take: 2, cap: 700 },
   { id: 'nvidia', key: 'NVIDIA_API_KEY', kind: 'openai', base: 'https://integrate.api.nvidia.com/v1', prefer: [/deepseek-v4[.\d]*-pro/, /deepseek-v4/], take: 1, cap: 400 },
@@ -413,7 +451,7 @@ export async function chat(request, env, f = fetch, cache = null) {
 export const _chatTest = { reset: () => { cool.clear(); Object.keys(picks).forEach((k) => delete picks[k]); } };
 
 import { Accounts, makeAccounts, route as authRoute } from './accounts.js';
-export { Accounts };
+export { parseStooq, Accounts };
 const memStore = new Map();
 const memAccounts = makeAccounts({ get: async (k) => memStore.get(k), put: async (k, v) => { memStore.set(k, structuredClone(v)); }, delete: async (k) => { memStore.delete(k); } });
 export const _authTest = { reset: () => memStore.clear() };

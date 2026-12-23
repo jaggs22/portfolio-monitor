@@ -28,7 +28,11 @@ Rules:
 - When the user shares their own research or view, take it seriously: say what in the CONTEXT supports it, what argues against it, and what evidence would settle it.
 - Then, if their view is worth keeping, end with one line: [[note: <their view in one sentence, in their voice>]]
 - If their view implies a specific number for one of the model's assumptions that differs from the base case, also add one line: [[dispute: driver=<rev_cagr|margin_end|share_chg|exit_pe> value=<number in the same units as the CONTEXT> reason=<under 12 words>]]
-- Only use those tags for the user's own views, never for your own suggestions, and never more than one of each.`;
+- If the user asks you to rewrite or update their own research on the FOCUS stock, end with one line: [[thesis: <their thesis in two to four sentences, in their voice>]]
+- If the user states their own rating or price target, add: [[call: rating=<Overweight|Equal weight|Underweight> target=<number> reason=<under 12 words>]]
+- If the answer is best seen in a panel, add one line: [[open: <business|moat|financials|balance|management|valuation|thesis|risks|price|news|model|myresearch>]]
+- If the user asks for the latest prices, filings or model, add: [[refresh: data]]
+- Only use those tags for the user's own views or requests, never for your own suggestions, and never more than one of each. Every change goes to the user's own research, beside the house research, and waits for their tap.`;
 
   const PROVIDERS = {
     openrouter: { name: 'OpenRouter', sub: 'One sign-in for Claude, GPT, Gemini, Llama, DeepSeek and more, billed to your OpenRouter account.', kind: 'openai', base: 'https://openrouter.ai/api/v1', signin: true, link: 'https://openrouter.ai' },

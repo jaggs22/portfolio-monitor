@@ -36,10 +36,23 @@ r = await call('me', null, t1); assert.equal(r.status, 401, 'other device signed
 r = await call('me', null, t2); assert.equal(r.status, 200, 'this device stays signed in');
 // the book follows the account
 r = await call('data', null, t2); assert.equal((await r.json()).data, null);
-r = await call('data', { data: { holdings: [{ ticker: 'V', shares: 10, cost: 300, at: 1 }], onboarded: true } }, t2); assert.equal(r.status, 200);
+r = await call('data', { section: 'book', data: { holdings: [{ ticker: 'V', shares: 10, cost: 300, at: 1 }], onboarded: true } }, t2); assert.equal(r.status, 200);
+r = await call('data', { section: 'research', data: { notes: { V: [{ id: 'n1', text: 'mine' }] } } }, t2); assert.equal(r.status, 200);
+r = await call('data', { section: 'nope', data: {} }, t2); assert.equal(r.status, 400);
 r = await call('data', null, t2); j = await r.json(); assert.equal(j.data.holdings[0].shares, 10); assert.ok(j.data.updatedAt);
+assert.equal(j.sections.research.data.notes.V[0].text, 'mine');
 r = await call('data', null, 'bad'); assert.equal(r.status, 401);
-r = await call('data', { data: { big: 'x'.repeat(70000) } }, t2); assert.equal(r.status, 413);
+r = await call('data', { section: 'chat', data: { big: 'x'.repeat(110000) } }, t2); assert.equal(r.status, 413);
+// recovery code resets the password and signs every device out
+r = await call('signup', { fullName: 'Rec Over', email: 'rec@example.com', password: 'Moat2026x' }); j = await r.json();
+assert.ok(/^[A-Z2-9]{5}(-[A-Z2-9]{5}){3}$/.test(j.recoveryCode), 'recovery code shown once at sign-up');
+const tr = j.token, code1 = j.recoveryCode;
+r = await call('reset', { email: 'rec@example.com', code: 'WRONG-CODE', next: 'Fresh2027x' }); assert.equal(r.status, 401);
+r = await call('reset', { email: 'rec@example.com', code: code1.toLowerCase().replace(/-/g, ' '), next: 'Fresh2027x' }); assert.equal(r.status, 200);
+j = await r.json(); assert.ok(j.token && j.recoveryCode && j.recoveryCode !== code1, 'a new code replaces the used one');
+r = await call('me', null, tr); assert.equal(r.status, 401, 'old sessions signed out');
+r = await call('login', { email: 'rec@example.com', password: 'Fresh2027x' }); assert.equal(r.status, 200);
+r = await call('reset', { email: 'rec@example.com', code: code1, next: 'Again2027x' }); assert.equal(r.status, 401, 'a used code does not work twice');
 // lockout after five wrong passwords
 for (let i = 0; i < 5; i++) await call('login', { email: 'girish@example.com', password: 'bad' + i + 'xxxxx' });
 r = await call('login', { email: 'girish@example.com', password: 'NewPass2027' }); assert.equal(r.status, 429, 'locked');

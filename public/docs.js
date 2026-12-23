@@ -62,17 +62,58 @@
     return readInBrowser(files).then(add);
   }
 
-  /* The text the model sees: each document whole if it fits, otherwise its start, with page markers kept so answers can cite pages. */
-  async function contextBlock(ids, budget) {
+  /* The text the model sees. A document that fits is sent whole. A longer one is split into pages (or 1,500-character
+     pieces), each piece is scored against the question (words in common, rarer words counting more), and the best
+     pieces are sent in page order with the first page always included, until the budget is used. The header says
+     exactly which pages were read, so the model and the user know what was left out. */
+  const STOP = new Set('the a an and or of to in on for with by is are was were be this that it its as at from what how why which who does do did their our your about into than then over under more less most least can could would should will'.split(' '));
+  const words = (t) => (String(t || '').toLowerCase().match(/[a-z0-9$%.]+/g) || []).map((w) => w.replace(/\.$/, '')).filter((w) => w.length > 1 && !STOP.has(w));
+  function pieces(d) {
+    const byPage = d.text.split(/\n?(?=\[Page \d+\])/).filter((x) => x.trim());
+    const out = [];
+    byPage.forEach((chunk) => {
+      const m = chunk.match(/^\[Page (\d+)\]/), page = m ? +m[1] : null;
+      for (let i = 0; i < chunk.length; i += 1500) out.push({ page, text: chunk.slice(i, i + 1500) });
+    });
+    return out;
+  }
+  function pick(d, query, budget) {
+    if (d.text.length <= budget) return { text: d.text, pages: null, whole: true };
+    const ps = pieces(d), q = Array.from(new Set(words(query)));
+    const df = {}; ps.forEach((p) => new Set(words(p.text)).forEach((w) => { df[w] = (df[w] || 0) + 1; }));
+    ps.forEach((p, i) => {
+      const tf = {}; words(p.text).forEach((w) => { tf[w] = (tf[w] || 0) + 1; });
+      p.i = i;
+      p.score = q.reduce((a, w) => a + (tf[w] ? (1 + Math.log(tf[w])) * Math.log(1 + ps.length / (df[w] || 1)) : 0), 0);
+    });
+    const chosen = new Set([0]);
+    let used = ps[0].text.length;
+    ps.slice().sort((a, b) => b.score - a.score).forEach((p) => { if (p.score > 0 && used + p.text.length <= budget) { chosen.add(p.i); used += p.text.length; } });
+    // fill any room left with the pages that follow the start (summaries usually come first)
+    for (let i = 1; i < ps.length && used + ps[i].text.length <= budget; i++) if (!chosen.has(i)) { chosen.add(i); used += ps[i].text.length; }
+    const sel = Array.from(chosen).sort((a, b) => a - b).map((i) => ps[i]);
+    const pages = Array.from(new Set(sel.map((p) => p.page).filter((x) => x != null)));
+    return { text: sel.map((p) => p.text).join('\n…\n'), pages, whole: false };
+  }
+  async function contextBlock(ids, budget, query) {
     const ds = (await Promise.all((ids || []).map(get))).filter(Boolean);
     if (!ds.length) return '';
     const per = Math.floor(budget / ds.length);
     const parts = ds.map((d) => {
-      const cut = d.text.length > per;
-      return `=== DOCUMENT: ${d.name}${d.pages ? ` (${d.pages} pages)` : ''}${cut || d.truncated ? ' [shortened to fit]' : ''} ===\n${d.text.slice(0, per)}`;
+      const x = pick(d, query, per);
+      const note = x.whole ? (d.truncated ? ' [the file was longer than the reader keeps; this is its start]' : '')
+        : x.pages && x.pages.length ? ` [too long to send whole: pages read for this question ${x.pages.join(', ')} of ${d.pages || '?'}; say if the answer may be on other pages]`
+          : ' [too long to send whole: the parts that best match the question]';
+      return `=== DOCUMENT: ${d.name}${d.pages ? ` (${d.pages} pages)` : ''}${note} ===\n${x.text}`;
     });
-    return 'DOCUMENTS THE INVESTOR ATTACHED (their own files; quote figures exactly and cite the file name and [Page n] marker; say so when something is not in them):\n\n' + parts.join('\n\n') + '\n\n=== END OF DOCUMENTS ===\n';
+    return 'DOCUMENTS THE INVESTOR ATTACHED (their own files; quote figures exactly and cite the file name and [Page n] marker; say so when something is not in what was sent):\n\n' + parts.join('\n\n') + '\n\n=== END OF DOCUMENTS ===\n';
+  }
+  // Which pages a question would send (shown under the message, so the user sees what the model read).
+  async function coverage(ids, budget, query) {
+    const ds = (await Promise.all((ids || []).map(get))).filter(Boolean);
+    const per = ds.length ? Math.floor(budget / ds.length) : 0;
+    return ds.map((d) => { const x = pick(d, query, per); return { name: d.name, whole: x.whole, pages: x.pages, total: d.pages }; });
   }
 
-  window.Docs = { list, add, remove, get, pick, fromDrop, contextBlock, meta, canReadOffice: !!(window.desktop && window.desktop.pickFiles) };
+  window.Docs = { list, add, remove, get, pick, fromDrop, contextBlock, coverage, meta, canReadOffice: !!(window.desktop && window.desktop.pickFiles) };
 })();

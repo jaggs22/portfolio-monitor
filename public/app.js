@@ -83,8 +83,13 @@
       const research = {};
       await Promise.all((idx || []).map((t) => getJson(`data/research/${t}.json`).then((r) => { if (r) research[t] = r; })));
       // The call is the financial model's call: attach each model's valuation inputs to its research (engine.js dcfValue).
-      const models = (await getJson('/api/models', 5000)) || (await getJson('data/models.json')) || { models: {} };
-      Object.keys(research).forEach((t) => { const m = (models.models || {})[t]; if (m && m.dcf && m.dcf.t) research[t].dcf = m.dcf; });
+      // The live index (rebuilt daily) wins; a name it lacks a valuation for uses the copy shipped with the app.
+      const [liveM, shipped] = await Promise.all([getJson('/api/models', 5000), getJson('data/models.json')]);
+      Object.keys(research).forEach((t) => {
+        const a = liveM && liveM.models && liveM.models[t], b = shipped && shipped.models && shipped.models[t];
+        const m = a && a.dcf && a.dcf.t ? a : b && b.dcf && b.dcf.t ? b : null;
+        if (m) research[t].dcf = m.dcf;
+      });
       const live = (await getJson('/api/baseline', 4000)) || (await getJson('data/baseline.json')) || { filings: {}, quotes: {} };
       state.data = { universe, cards: cards || {}, market, lenses: lenses || { lenses: [] }, research, live, digest: digest || {} };
       state.uniMap = Object.fromEntries(universe.map((u) => [u.ticker, u]));
@@ -109,7 +114,8 @@
   /* ---------- routing ---------- */
   function route() {
     const p = (location.hash || '#/').replace(/^#\/?/, '').split('/').filter(Boolean);
-    if (p[0] === 'c' && p[1]) return p[2] === 'report' ? { page: 'company', t: p[1].toUpperCase(), win: null, mode: 'report' } : { page: 'company', t: p[1].toUpperCase(), win: p[2] || null, mode: 'quick' };
+    if (p[0] === 'c' && p[1] && (p[2] === 'report' || p[2] === 'mine')) return { page: 'company', t: p[1].toUpperCase(), win: null, mode: p[2] };
+    if (p[0] === 'c' && p[1]) return { page: 'company', t: p[1].toUpperCase(), win: p[2] || null, mode: 'quick' };
     if (['coverage', 'markets', 'view', 'book'].includes(p[0])) return { page: p[0] };
     return { page: 'home' };
   }
@@ -663,8 +669,10 @@
     state, go, nameOf, safeUrl, save, openTv, requestDeepen,
     render: () => render(),
     viewPrompt: (t) => CHAT.viewPrompt(t),
+    notesOf: (t) => CHAT.notesOf(t),
+    openChat: (t, text) => CHAT.open(t, { draft: text }),
     currentTicker: () => { const r = route(); return r.page === 'company' ? r.t : null; },
-    setMode: (t, m) => go(m === 'report' ? `c/${t}/report` : `c/${t}`),
+    setMode: (t, m) => go(m === 'report' || m === 'mine' ? `c/${t}/${m}` : `c/${t}`),
     report: (t) => REPORT.build(t),
     openedWin: (t, id) => { pushedWin++; history.pushState(null, '', `#/c/${t}/${id}`); },
     closedWin: (t) => { const r = route(); if (r.page === 'company' && r.win) { if (pushedWin > 0) { pushedWin--; history.back(); } else history.replaceState(null, '', '#/c/' + t); } }
@@ -672,7 +680,7 @@
 
   const REPORT = window.makeReport(CO, { state, nameOf, notesOf: (t) => CHAT.notesOf(t) });
   const OB = window.makeOnboard({ state, nameOf, go, render: () => render() });
-  const CHAT = window.makeChat({ state, nameOf, CO, go, save, render: () => render(), onQuota: (q) => { llmQ = q; paintUsage(); } });
+  const CHAT = window.makeChat({ state, nameOf, CO, go, save, currentTicker: () => { const r = route(); return r.page === 'company' ? r.t : null; }, reload: async () => { await loadData(); render(); }, render: () => render(), onQuota: (q) => { llmQ = q; paintUsage(); } });
   if (window.desktop && window.desktop.onMenu) window.desktop.onMenu((what) => { if (what === 'open-document') CHAT.openWithDocs(); });
   /* Desktop app: when a new version has downloaded in the background, offer a one-click restart. */
   if (window.desktop && window.desktop.updates) {
@@ -692,9 +700,11 @@
     window.Auth.check().then((st) => { if (st === 'signed-out') location.reload(); });
     lastRoute = route();
     const pulled = BOOK.pull();
+    const pulledWork = UI.SYNC.pull();
     render();
     await loadData();
     await pulled;
+    if (await pulledWork) { state.disputes = store.get('disputes', {}) || {}; state.tilt = store.get('tilt', state.tilt); state.deepen = store.get('deepen', state.deepen); state.feedback = store.get('feedback', {}) || {}; }
     render();
     if (state.data && OB.maybeStart()) return subscribe();
     const r = route();

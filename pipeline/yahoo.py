@@ -90,7 +90,13 @@ def quote_from_chart(parsed, now=None):
 
 def fetch_chart(http, symbol, rng="1d", interval="5m"):
     url = CHART.format(sym=quote(symbol, safe=""), rng=rng, itv=interval)
-    return parse_chart(http.json(url))
+    try:
+        out = parse_chart(http.json(url))
+        if out:
+            return out
+    except Exception:  # noqa: BLE001 - the second Yahoo host often answers when the first rate-limits
+        pass
+    return parse_chart(http.json(url.replace("query1.", "query2.", 1)))
 
 
 def parse_stooq_csv(text):

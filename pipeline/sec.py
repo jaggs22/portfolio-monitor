@@ -4,6 +4,7 @@ Statements are rebuilt from the issuer's own filings, so history is long (10 fis
 authoritative. Quarterly flow items are derived from cumulative year-to-date facts where the filer reports only
 those (cash flow statements always do), and Q4 is full year minus nine months. Derived cells are flagged."""
 import datetime as dt
+import re
 
 SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik}.json"
 FACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
@@ -105,7 +106,8 @@ def flow_series(facts, concepts):
     Returns (annual {end: val}, quarterly {end: (val, derived)})."""
     annual, quarterly = {}, {}
     for concept in concepts:
-        es = [e for e in _entries(facts, concept) if e.get("start")]
+        ns, concept = concept if isinstance(concept, tuple) else ("us-gaap", concept)
+        es = [e for e in _entries(facts, concept, ns) if e.get("start")]
         if not es:
             continue
         es = list(_latest_by(es, lambda e: (e["start"], e["end"])).values())
@@ -184,6 +186,26 @@ def _match(d, end, tol=6):
     return None
 
 
+_DA_NAME = re.compile(r"^(Cost)?Depreciation(Depletion|And|Amortization)", re.I)
+_DA_SKIP = re.compile(r"Accumulated|Deferred|Tax|Accretion(?!Net)|PerShare|Percent|Rate|Capitalized|Discontinued", re.I)
+
+
+def discover_da(facts):
+    """Flow concepts named like depreciation, depletion and amortisation, in any namespace, best covered first."""
+    out = []
+    known = set(CASHFLOW["da"])
+    for ns, block in ((facts or {}).get("facts") or {}).items():
+        for name, c in (block or {}).items():
+            if (ns == "us-gaap" and name in known) or not _DA_NAME.search(name) or _DA_SKIP.search(name):
+                continue
+            usd = (c.get("units") or {}).get("USD") or []
+            fy = [e for e in usd if e.get("start") and str(e.get("form") or "").startswith("10-K")]
+            if fy:
+                out.append((len({e["end"] for e in fy}), max(e["end"] for e in fy), (ns, name)))
+    out.sort(key=lambda x: (x[1], x[0]), reverse=True)
+    return [x[2] for x in out[:3]]
+
+
 def build_statements(facts, max_years=10, max_quarters=20):
     """Normalized statements. Returns {'annual': {...}, 'quarterly': {...}, 'ttm': {...}, 'meta': {...}} in USD millions."""
     flow = {}
@@ -191,6 +213,18 @@ def build_statements(facts, max_years=10, max_quarters=20):
         for key, concepts in mapping.items():
             flow[key] = flow_series(facts, concepts)
     inst = {key: instant_series(facts, concepts) for key, concepts in BALANCE.items()}
+    # D&A under a tag outside the usual list (Exxon reports "depreciation and depletion" under its own or a less
+    # common tag): search every namespace for a flow concept named like D&A, and use it for the years still missing.
+    if not flow["da"][0] or max(flow["da"][0]) < max(flow["cfo"][0] or {"": 0}, default=""):
+        extra = discover_da(facts)
+        if extra:
+            a2, q2 = flow_series(facts, extra)
+            for end, v in a2.items():
+                if not any(abs((_d(end) - _d(x)).days) <= 6 for x in flow["da"][0]):
+                    flow["da"][0][end] = v
+            for end, v in q2.items():
+                if not any(abs((_d(end) - _d(x)).days) <= 6 for x in flow["da"][1]):
+                    flow["da"][1][end] = v
 
     # period spines: fiscal year ends come from the best income concept; quarter ends from all flows
     a_ends = sorted({e for k in ("revenue", "net_income", "op_income", "cfo") for e in flow[k][0]})

@@ -18,8 +18,9 @@ const f = async (url) => {
     const file = u.split('/data/')[1];
     return files[file] ? new Response(JSON.stringify(files[file])) : new Response('nf', { status: 404 });
   }
+  if (u.includes('stooq.com') && u.includes('fall.us')) return new Response('Symbol,Date,Time,Open,High,Low,Close,Volume,Prev\nFALL.US,2026-12-22,22:00:09,10,12,9,11,1000,10\n');
   if (u.includes('query1.finance.yahoo.com')) {
-    if (u.includes('BAD')) return new Response('x', { status: 500 });
+    if (u.includes('BAD') || u.includes('FALL')) return new Response('x', { status: 500 });
     return new Response(JSON.stringify(yahoo()));
   }
   return new Response('?', { status: 500 });
@@ -55,6 +56,7 @@ assert.equal(b.generated_at, 'G'); assert.equal(b.quotes.V.price, 300); assert.o
 r = await get('/api/live?symbols=V,LIN,^TNX'); const l = await r.json();
 assert.equal(r.status, 200); assert.equal(l.quotes.V.change_pct, 10); assert.equal(l.delayed, true);
 r = await get('/api/live?symbols=V,BAD'); l.errors = (await r.json()).errors; assert.equal(l.errors.length, 1);
+r = await get('/api/live?symbols=V,FALL'); { const j = await r.json(); assert.equal(j.quotes.FALL.price, 11); assert.equal(j.quotes.FALL.change_pct, 10); assert.equal(j.quotes.FALL.source, 'stooq'); assert.match(j.source, /Stooq/); }
 r = await get('/api/live?symbols=evil.com/x'); assert.equal(r.status, 400);
 r = await get('/api/live'); assert.equal(r.status, 400);
 r = await get('/api/live?symbols=' + Array.from({ length: 30 }, (_, i) => 'A' + i).join(',')); assert.equal(r.status, 200);
