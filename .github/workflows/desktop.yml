@@ -25,6 +25,13 @@ jobs:
         if: ${{ github.ref != 'refs/heads/main' }}
         run: npm run dist:win
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: Tag this version (the release needs the tag to exist)
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null; then echo "v$V already tagged"; else
+            git tag "v$V" "$GITHUB_SHA" && git push origin "refs/tags/v$V"; fi
       - name: Build and publish release (installed copies update from this)
         if: github.ref == 'refs/heads/main'
         run: npm run release:win
