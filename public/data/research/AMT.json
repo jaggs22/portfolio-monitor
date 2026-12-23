@@ -230,8 +230,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026). Prices to the 13 November 2026 close; news reviewed to 16 November. Q4 and the 2027 outlook come in February; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026). Prices to the 22 December 2026 close; news reviewed to 23 December. Q4 and the 2027 outlook come in February; this review refreshes after the print.",
   "headline": "Towers grow slowly, data centers fast. At 17x AFFO with leverage repaired, the stock is fairly priced.",
   "model": "American Tower owns more than 100,000 communications sites worldwide and leases space on them to mobile carriers under long contracts with annual escalators. It also owns CoreSite data centers in the US.",
   "how_it_earns": [
@@ -333,6 +333,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "At a UBS conference on 8 December the CEO called 2026 a trough year: DISH customer losses cost about 400 basis points of growth and will not repeat, and growth in 2027 should be better, though no guidance was given. Kenneth Frank became board chair, and the board declared a $1.79 quarterly distribution (payable 1 February), up from $1.70 a year earlier.",
+    "severity": "info"
+   },
    {
     "flag": "Straight-line revenue declining",
     "evidence": "Non-cash straight-line revenue swung to -$24M from +$28M, lowering reported growth about 2 points this year.",

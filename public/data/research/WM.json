@@ -224,8 +224,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026). Prices to the 13 November 2026 close; news reviewed to 16 November. Q4 and 2027 guidance come in late January; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026). Prices to the 22 December 2026 close; news reviewed to 23 December. Q4 and 2027 guidance come in late January; this review refreshes after the print.",
   "headline": "Steady pricing power and a cash flow upswing as big investments finish. Quality is fully priced.",
   "model": "WM collects rubbish from homes and businesses, takes it to its own transfer stations and landfills, and earns more from recycling, landfill gas turned into renewable natural gas, and medical waste through Healthcare Solutions.",
   "how_it_earns": [
@@ -321,6 +321,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "No new developments beyond the planned handover: John Morris becomes CEO on 4 January 2027, and Jim Fish stays on in an advisory role until mid-February.",
+    "severity": "info"
+   },
    {
     "flag": "Volume is shrinking by choice",
     "evidence": "Collection and disposal volume -0.4% as WM sheds low-margin residential contracts and after national account losses.",

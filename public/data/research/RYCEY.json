@@ -260,8 +260,8 @@
  ],
  "base_period_end": "2026-06-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "H1 2026 results (half to 30 June 2026) and the 12 November 2026 trading update. Price is the 13 November 2026 London close of 1,350.60p, converted at $1.3211 to $17.84 a share; news reviewed to 16 November. FY2026 results and new mid-term targets come on 25 February 2027; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "H1 2026 results (half to 30 June 2026) and the 12 November 2026 trading update. Price is the US ADR (one ordinary share) at the 22 December 2026 close, $18.95; news reviewed to 23 December. FY2026 results and new mid-term targets come on 25 February 2027; this review refreshes after the print.",
   "headline": "Record margins and rising cash returns from a transformed engine maker. The price already assumes the transformation lasts.",
   "model": "Rolls-Royce designs and builds large jet engines for widebody aircraft and business jets, then earns most of its profit servicing them under long-term agreements paid per flying hour. It also makes military engines and submarine reactors (Defence), and mtu engines and generator sets for data centres, ships and governments (Power Systems).",
   "how_it_earns": [
@@ -345,6 +345,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "Rolls-Royce said on 3 December it is replacing faulty hydro-mechanical units on some Trent 7000 engines (Airbus A330neo) after a software upgrade. Full-year guidance from the 12 November trading update (underlying operating profit £4.7B to £4.9B, free cash flow £3.8B to £4.0B) stands.",
+    "severity": "info"
+   },
    {
     "flag": "Service balance growth slowing",
     "evidence": "Civil service agreement balance grew £86M in the first half against £472M a year earlier, as shop visits rose and supply chain costs bit.",

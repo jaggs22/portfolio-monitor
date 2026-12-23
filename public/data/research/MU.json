@@ -2,25 +2,25 @@
  "ticker": "MU",
  "name": "Micron Technology",
  "depth": "deep",
- "as_of": "2026-09-30",
+ "as_of": "2026-12-17",
  "horizon": 3,
  "header": {
-  "one_liner": "Memory at the top of the steepest upcycle on record: a 5x multiple says the market already expects it to end.",
-  "thesis": "Micron earned $75.52 of non-GAAP EPS in fiscal 2026 on revenue that more than tripled, and guides the first quarter of fiscal 2027 to $38.15. The debate is not this year but the shape of the cycle: our base case keeps fiscal 2027 near guidance and then lets margins fall back toward prior-peak levels as new clean rooms open from late 2028."
+  "one_liner": "Memory at the top of the steepest upcycle on record, still beating its own guidance; capex is now rising faster than our tripwire allowed.",
+  "thesis": "Micron beat the top of its fiscal Q1 2027 guide with $63.6B of revenue and $39.93 of non-GAAP EPS, and guides fiscal Q2 to $68B and $43.50 at an unchanged 87% gross margin. HBM is sold out for calendar 2027. The debate is still the shape of the cycle, and first-half capex of about $24B with a larger second half takes fiscal 2027 spending past the engine's $45B tripwire, so the scenario weights tilt toward the bear case."
  },
  "base": {
-  "eps0": 168.0,
-  "eps_label": "FY2027E non-GAAP EPS (year to August 2027): FQ1 guide $38.15, then moderate quarterly growth to about $45",
-  "rev0": 270.0,
+  "eps0": 176.0,
+  "eps_label": "FY2027E non-GAAP EPS (year to August 2027): FQ1 actual $39.93, FQ2 guide $43.50, then about $46 and $47 as management guides margins at similar levels for the rest of the year (engine judgment for FQ3 and FQ4)",
+  "rev0": 276.0,
   "shares0": 1.147,
   "div": 0.6,
-  "rev_label": "FY2027E revenue ($B): FQ1 guide $61.5B rising to about $73B by FQ4",
+  "rev_label": "FY2027E revenue ($B): FQ1 actual $63.6B, FQ2 guide $68B, then about $71B and $73B (engine judgment)",
   "fy0": 2027
  },
  "probs": {
-  "bear": 0.25,
+  "bear": 0.3,
   "base": 0.5,
-  "bull": 0.25
+  "bull": 0.2
  },
  "drivers": {
   "rev_cagr": {
@@ -28,24 +28,24 @@
    "bear": -22,
    "bull": 8,
    "kind": "judgment",
-   "why": "Fiscal 2027 is anchored on the $61.5B first-quarter guide and management's call that pricing keeps rising 'at a more moderate pace'. After that the base case assumes revenue drifts down as industry supply catches up: Micron alone is building clean rooms in Idaho, New York, Japan, Singapore and Taiwan, most online from late 2028. Memory has never held peak pricing for more than about two years.",
-   "source": "Micron FQ4 2026 release (guidance); FQ4 call; 10-K FY2026 (capacity projects)"
+   "why": "Fiscal 2027 is anchored on FQ1 revenue of $63.6B (above the top of the $61.5B ± $1.5B guide) and the $68B FQ2 guide. Management says supply stays tight through 2027 and 2028, with DRAM tighter than in 2026. After fiscal 2027 the base case still assumes revenue drifts down as industry supply catches up: Micron alone is building clean rooms in Idaho, New York, Japan, Singapore and Taiwan, most online from late 2028, and memory has never held peak pricing for more than about two years.",
+   "source": "Micron FQ1 2027 release and prepared remarks (17 December 2026); 10-K FY2026 (capacity projects)"
   },
   "margin_end": {
    "base": 50,
    "bear": 25,
    "bull": 65,
    "kind": "judgment",
-   "why": "Non-GAAP net margin was 71% in FQ4 and is guided higher in FQ1. The prior cycle peaked near 47% net margin (fiscal 2018) and troughed below zero (fiscal 2023). The base case assumes a higher floor than past cycles because HBM and long-term agreements now cover about 35% of bit volume, but not today's level.",
-   "source": "FQ4 2026 release; prior-cycle history from 10-K filings; FQ4 call (26 strategic customer agreements, about 35% of bits through 2030)"
+   "why": "Non-GAAP gross margin was 87% in FQ1, flat on FQ4, and is guided at about 87% for FQ2; non-GAAP operating margin was 83.6%. The prior cycle peaked near 47% net margin (fiscal 2018) and troughed below zero (fiscal 2023). The base case assumes a higher floor than past cycles because HBM is sold out for calendar 2027 with prices and volumes fixed and long-term agreements cover part of the bits, but still lets margins fall as capacity arrives.",
+   "source": "FQ1 2027 release and prepared remarks; prior-cycle history from 10-K filings"
   },
   "share_chg": {
    "base": -0.5,
    "bear": 0,
-   "bull": -2,
+   "bull": -2.5,
    "kind": "sourced",
-   "why": "Micron bought back only $650M in fiscal 2026 against a market value near $950B, so the share count barely moves. The bull case assumes it uses part of its $73.5B cash pile for buybacks.",
-   "source": "FQ4 2026 release (cash flow statement; cash and investments $73.48B)"
+   "why": "Micron bought back only $650M in fiscal 2026, so the base case keeps the share count nearly flat: an authorisation is not a purchase. The board added $36B to the authorisation in December (about 4% of the market value at $774); the bull case assumes Micron uses a good part of it.",
+   "source": "FY2026 cash flow statement; FQ1 2027 release (repurchase authorisation)"
   },
   "exit_pe": {
    "base": 12,
@@ -59,52 +59,64 @@
  "pillars": [
   {
    "title": "Earnings at an unprecedented level",
-   "claim": "FQ4 revenue was $54.2B, up from $11.3B a year earlier, at an 87% non-GAAP gross margin. FQ1 2027 is guided to $61.5B and $38.15 EPS.",
+   "claim": "FQ1 2027 revenue was $63.6B, up 366% on a year earlier and 17% on FQ4, at an 87% non-GAAP gross margin. FQ2 is guided to $68B and $43.50 of EPS.",
    "evidence": [
     {
-     "t": "FY2026 revenue $133.19B vs $37.38B; non-GAAP operating margin 76.0%",
-     "src": "FQ4 release"
+     "t": "FQ1-27 revenue $63.61B vs guide $61.5B ± $1.5B; non-GAAP EPS $39.93 vs guide $38.15; GAAP net income $47.21B",
+     "src": "FQ1 2027 release"
     },
     {
-     "t": "FQ1-27 guide: revenue $61.5B ± $1.5B, gross margin about 86.25%, EPS $38.15 ± $1.00",
-     "src": "FQ4 release"
+     "t": "FQ2-27 guide: revenue $68B ± $1.5B, gross margin about 87%, non-GAAP EPS $43.50 ± $1.00",
+     "src": "FQ1 2027 release"
+    },
+    {
+     "t": "DRAM revenue $46.5B with prices up about 10% on the quarter; NAND $16.6B with prices up in the low 20s percent",
+     "src": "FQ1 2027 call"
     }
    ],
-   "test": "Does FQ1 2027 land inside the guided range, and does FQ2 guidance rise again?"
+   "test": "Does FQ2 land inside the guided range with gross margin still near 87%?"
   },
   {
    "title": "Contracts now cover part of the cycle",
-   "claim": "26 strategic customer agreements cover about 35% of bit volume through 2030, and more than 75% of fiscal 2027 shipments are committed.",
+   "claim": "HBM is sold out for calendar 2027 with pricing and volumes finalised, and strategic customer agreements cover part of bit volume through 2030.",
    "evidence": [
     {
+     "t": "Sold out of HBM for calendar 2027, pricing and volumes finalised; HBM4 bit shipments expected to overtake HBM3E in early 2027",
+     "src": "FQ1 2027 prepared remarks"
+    },
+    {
      "t": "Ten new strategic customer agreements signed in FQ4; about three quarters of their revenue has a pricing framework with floors and ceilings",
-     "src": "FQ4 call"
+     "src": "FQ4 2026 call"
     }
    ],
    "test": "Do the floors hold if spot DRAM prices fall?"
   },
   {
    "title": "Capacity is coming",
-   "claim": "Micron is adding clean rooms in Idaho, New York, Hiroshima, Singapore and Taiwan; most new space comes online from late 2028.",
+   "claim": "Micron is adding clean rooms in Idaho, New York, Hiroshima, Singapore and Taiwan, and announced a $25B advanced packaging plant in New York; first-half fiscal 2027 capex is about $24B with a larger second half.",
    "evidence": [
     {
-     "t": "Hiroshima cleanroom ground broken July 2026, output late calendar 2028; Tongluo, Taiwan fab bought for $1.8B in March 2026",
-     "src": "10-K FY2026"
+     "t": "First-half FY2027 capex about $24B, second half higher than the first; FY2026 net capex $27.4B",
+     "src": "FQ1 2027 call; FQ4 2026 release"
     },
     {
-     "t": "FY2026 net capex $27.37B",
-     "src": "FQ4 release"
+     "t": "$25B advanced memory packaging facility in Marcy, New York announced 17 December",
+     "src": "Micron announcement, 17 December 2026"
     }
    ],
    "test": "Does industry DRAM supply growth stay constrained through 2027?"
   },
   {
    "title": "Cash piles up",
-   "claim": "Operating cash flow of $89.7B and adjusted free cash flow of $62.3B in fiscal 2026 leave $73.5B of cash and investments against $5.2B of debt.",
+   "claim": "FQ1 operating cash flow of $48.2B and adjusted free cash flow of $36.5B took cash, investments and restricted cash to $119.2B.",
    "evidence": [
     {
-     "t": "Cash, marketable investments and restricted cash $73.48B; long-term debt $4.69B",
-     "src": "FQ4 release"
+     "t": "Cash, marketable investments in debt securities and restricted cash $119.15B; capex, net $11.73B in FQ1",
+     "src": "FQ1 2027 release"
+    },
+    {
+     "t": "Board added $36B to the share repurchase authorisation",
+     "src": "FQ1 2027 release"
     }
    ],
    "test": "Is the cash returned or spent on more capacity?"
@@ -132,10 +144,10 @@
  },
  "catalysts": [
   {
-   "date": "2026-12-23",
-   "label": "Micron fiscal Q1 2027 earnings (not yet announced; most calendars show 23 December, last year was 17 December)",
+   "date": "2027-03-25",
+   "label": "Micron fiscal Q2 2027 earnings (date not yet announced; late March on past timing)",
    "confirmed": false,
-   "note": "Guide: revenue $61.5B ± $1.5B; non-GAAP gross margin about 86.25%; EPS $38.15 ± $1.00. Last year Micron announced the date on 19 November, so confirmation is likely within days.",
+   "note": "Guide: revenue $68B ± $1.5B; gross margin about 87%; non-GAAP EPS $43.50 ± $1.00. Watch second-half capex and whether the gross margin holds at 87%.",
    "importance": "High"
   }
  ],
@@ -151,7 +163,7 @@
    "drivers": [
     "margin_end"
    ],
-   "src": "FQ4 release"
+   "src": "FQ1 2027 release"
   },
   {
    "id": "m2",
@@ -159,12 +171,12 @@
    "metric": "revenue_b",
    "op": "<",
    "threshold": 50,
-   "current": 54.2,
+   "current": 63.6,
    "unit": "$B",
    "drivers": [
     "rev_cagr"
    ],
-   "src": "FQ4 release"
+   "src": "FQ1 2027 release"
   },
   {
    "id": "m3",
@@ -172,12 +184,12 @@
    "metric": "capex",
    "op": ">",
    "threshold": 45,
-   "current": 27.4,
-   "unit": "$B (FY2026 actual)",
+   "current": 48,
+   "unit": "$B (FY2027 implied: first half about $24B, second half higher)",
    "drivers": [
     "margin_end"
    ],
-   "src": "FQ4 release; FQ4 call"
+   "src": "FQ1 2027 call: first-half capex about $24B, second half higher than the first"
   }
  ],
  "risks": [
@@ -197,6 +209,18 @@
   "hohn": "HBM and long-term agreements are the first real attempt to make memory less cyclical; the floors are what to verify."
  },
  "sources": [
+  {
+   "tier": "A",
+   "title": "Micron Technology fiscal Q1 2027 earnings release",
+   "url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-Inc--Reports-Record-Results-for-the-First-Quarter-of-Fiscal-2027/",
+   "date": "2026-12-17"
+  },
+  {
+   "tier": "A",
+   "title": "Micron fiscal Q1 2027 prepared remarks",
+   "url": "https://s25.q4cdn.com/621799436/files/doc_financials/2027/q1/Q1FY27-Prepared-Remarks.pdf",
+   "date": "2026-12-17"
+  },
   {
    "tier": "A",
    "title": "Micron Technology Form 8-K, fiscal Q4 2026 earnings release",
@@ -260,9 +284,9 @@
  ],
  "base_period_end": "2026-09-03",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Fiscal 2026 10-K (year to 3 September 2026) and FQ4 release. Prices to the 13 November 2026 close; news reviewed to 16 November. FQ1 2027 reports in December; this review refreshes after the print.",
-  "headline": "Record earnings at a single-digit multiple. The market is not missing the boom; it is pricing the end of it.",
+  "as_of": "2026-12-23",
+  "basis": "FQ1 2027 release, prepared remarks and call (quarter to 3 December 2026, reported 17 December) and the fiscal 2026 10-K. Prices to the 22 December 2026 close; news reviewed to 23 December. FQ2 reports in late March.",
+  "headline": "Another quarter above guidance at a single-digit multiple. The market is not missing the boom; it is pricing the end of it, and capex is rising into the peak.",
   "model": "Micron makes memory chips: DRAM, which holds the data a processor is working on, and NAND, which stores it. AI servers need far more of both, especially high-bandwidth memory (HBM) stacked next to the GPU.",
   "how_it_earns": [
    {
@@ -326,20 +350,20 @@
   },
   "what_numbers_say": [
    {
-    "t": "Revenue more than tripled",
-    "d": "Fiscal 2026 revenue $133.2B vs $37.4B; FQ4 alone $54.2B vs $11.3B a year earlier."
+    "t": "Revenue up 366%",
+    "d": "FQ1 2027 revenue $63.6B vs $13.6B a year earlier and $54.2B in FQ4."
    },
    {
-    "t": "Margins above any prior peak",
-    "d": "FQ4 non-GAAP gross margin 87% and operating margin 82%. The prior-cycle peak gross margin was about 61%."
+    "t": "Margins flat at the top",
+    "d": "Non-GAAP gross margin 87.0% in FQ1, unchanged on FQ4; operating margin 83.6%."
    },
    {
-    "t": "Every unit is booming",
-    "d": "All four business units grew more than 200% in fiscal 2026, with operating margins between 71% and 80%."
+    "t": "Above guidance again",
+    "d": "Revenue and EPS both beat the top of the FQ1 range; FQ2 guided to $68B and $43.50."
    },
    {
-    "t": "Guide says higher again",
-    "d": "FQ1 2027 revenue $61.5B and EPS $38.15, both above FQ4."
+    "t": "Cash builds fast",
+    "d": "FQ1 free cash flow $36.5B; cash and investments $119.2B."
    }
   ],
   "balance": {
@@ -353,12 +377,12 @@
   "flags": [
    {
     "flag": "Capex is accelerating into the peak",
-    "evidence": "FY2026 net capex $27.4B; management said fiscal 2027 construction capex rises, mostly for clean rooms online from late 2028.",
+    "evidence": "First-half FY2027 capex about $24B with the second half higher, which puts the year above the engine's $45B tripwire; a $25B New York packaging plant was announced on 17 December.",
     "severity": "watch"
    },
    {
-    "flag": "Little capital returned",
-    "evidence": "Buybacks $0.65B and dividends $0.61B in FY2026 against $62.3B adjusted free cash flow.",
+    "flag": "Capital return still small next to cash flow",
+    "evidence": "The board added $36B to the buyback in December, but fiscal 2026 returned $1.3B against $62.3B of adjusted free cash flow.",
     "severity": "watch"
    },
    {
@@ -368,7 +392,7 @@
    },
    {
     "flag": "The share price is now the volatile input",
-    "evidence": "Micron fell 17.5% on 5 November to $656.39, the end of a 39.7% fall over the month, then recovered to $778.31 by 13 November. The fundamentals reported in September did not change; the market's view of how long peak pricing lasts did.",
+    "evidence": "The shares fell about 5% after hours on the FQ1 beat as investors focused on flat margins and higher capex; they closed at $773.92 on 22 December, little changed from $778.31 on 13 November.",
     "severity": "watch"
    }
   ],
@@ -447,6 +471,18 @@
   "sources": [
    {
     "tier": "A",
+    "title": "Micron Technology fiscal Q1 2027 earnings release",
+    "url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-Inc--Reports-Record-Results-for-the-First-Quarter-of-Fiscal-2027/",
+    "date": "2026-12-17"
+   },
+   {
+    "tier": "A",
+    "title": "Micron fiscal Q1 2027 prepared remarks",
+    "url": "https://s25.q4cdn.com/621799436/files/doc_financials/2027/q1/Q1FY27-Prepared-Remarks.pdf",
+    "date": "2026-12-17"
+   },
+   {
+    "tier": "A",
     "title": "Micron Technology Form 10-K, year ended 3 September 2026",
     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000723125&type=10-K",
     "date": "2026-10-09"
@@ -458,13 +494,13 @@
     "date": "2026-09-30"
    }
   ],
-  "title": "Paid for the peak",
-  "lead": "We rate Micron {rating} with a 12-month target of {pt} ({upside} upside, {ret} total return against a cost of equity of {hurdle}). Earnings are at an all-time high and still rising, but memory has never held peak margins for long, our fiscal 2027 EPS is {vs_cons} consensus, and a high-beta stock needs a high return.",
-  "call_reason": "Cheap on this year, not on the cycle: the target implies {ret} over 12 months against a cost of equity of {hurdle}.",
+  "title": "Cheap on the boom, priced for its end",
+  "lead": "We rate Micron {rating} with a 12-month target of {pt} ({upside} upside, {ret} total return against a cost of equity of {hurdle}). FQ1 beat the top of guidance and FQ2 is guided higher again, but capex is now rising past our tripwire, memory has never held peak margins for long, and our fiscal 2027 EPS is {vs_cons} consensus.",
+  "call_reason": "Even on earnings that fall after fiscal 2027, the price already discounts a sharp downturn: the target implies {ret} over 12 months against a cost of equity of {hurdle}.",
   "arguments": [
    {
     "label": "Growth",
-    "text": "Fiscal 2026 revenue more than tripled to $133.2B and the first quarter of fiscal 2027 is guided to $61.5B. More than 75% of fiscal 2027 shipments are already committed."
+    "text": "FQ1 2027 revenue of $63.6B beat the top of the guide and FQ2 is guided to $68B. HBM is sold out for calendar 2027."
    },
    {
     "label": "Moat",
@@ -472,11 +508,11 @@
    },
    {
     "label": "Profitability",
-    "text": "FQ4 non-GAAP gross margin of 87% is far above the prior peak of about 61%. Our base case lets it fall back as industry clean rooms open from late 2028."
+    "text": "Non-GAAP gross margin held at 87% in FQ1 and is guided there for FQ2, far above the prior peak of about 61%. Our base case lets it fall back as industry clean rooms open from late 2028."
    },
    {
     "label": "Capital",
-    "text": "Net cash of about $68B, but only $1.3B returned to shareholders in fiscal 2026 while capex rises into the peak."
+    "text": "Cash and investments of $119B, and the board added $36B to the buyback, but capex of about $24B in the first half rises again in the second."
    },
    {
     "label": "Valuation",
@@ -542,8 +578,8 @@
   "fy": 2028,
   "why": "Consensus extrapolates peak pricing into fiscal 2028. We assume new DRAM and HBM capacity from Samsung, SK hynix and Micron itself pulls net margin back toward the prior-cycle peak, so EPS falls from the fiscal 2027 high.",
   "proof": {
-   "event": "FQ1 2027 results and FQ2 guide: DRAM contract pricing and capex plans",
-   "date": "2026-12-17"
+   "event": "FQ2 2027 results and second-half capex plan",
+   "date": "2027-03-25"
   },
   "consensus": 207.76,
   "consensus_asof": "2026-11-03"

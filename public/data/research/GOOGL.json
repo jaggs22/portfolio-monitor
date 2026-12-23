@@ -234,8 +234,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 10-Q (quarter to 30 September 2026). Prices to the 13 November 2026 close; news reviewed to 16 November. Q4 reports in early February; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 10-Q (quarter to 30 September 2026). Prices to the 22 December 2026 close; news reviewed to 23 December. Q4 reports in early February; this review refreshes after the print.",
   "headline": "Two engines now, Search and a doubling Cloud. But Alphabet has switched from buying back stock to issuing it to fund the AI build.",
   "model": "Alphabet earns most of its money from advertising on Google Search, YouTube and partner sites, and increasingly from Google Cloud, which rents AI computing (including its own TPU chips) and software to businesses. Subscriptions, devices and Other Bets make up the rest.",
   "how_it_earns": [
@@ -319,6 +319,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "Google added two eighth-generation TPU systems (TPU 8i Max and 8tx) in December, and the shares rose 5% on 17 December in an AI rally. Supply-chain reports say the ninth-generation TPU will be kept for Google's own data centers from 2028. Q4 results in early February are the next read on Cloud margin (36.2% in Q3).",
+    "severity": "info"
+   },
    {
     "flag": "Earnings include large paper gains",
     "evidence": "$116.3B of unrealised gains on private holdings in nine months; carrying value $128.2B. Not cash, and can reverse.",

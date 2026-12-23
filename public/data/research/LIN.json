@@ -233,8 +233,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026), with prices to the 13 November 2026 close; news reviewed to 16 November. Q4 and 2027 guidance come in early February; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026), with prices to the 22 December 2026 close; news reviewed to 23 December. Q4 and 2027 guidance come in early February; this review refreshes after the print.",
   "headline": "The best operator in a three-player oligopoly, now at about 29x earnings. The business is not the debate; the premium is, and the backlog just stopped growing.",
   "model": "Linde sells industrial gases (oxygen, nitrogen, hydrogen, specialty gases) under long contracts, and builds the plants that make them.",
   "how_it_earns": [
@@ -329,6 +329,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "No change to guidance: Q4 adjusted EPS guide $4.40 to $4.50 stands. The $1.60 quarterly dividend was paid on 17 December, and Linde priced a euro bond offering (2029 and 2033 maturities) in December.",
+    "severity": "info"
+   },
    {
     "flag": "Adjusted EPS excludes merger accounting and restructuring",
     "evidence": "Q3 reported EPS $3.66 vs adjusted $4.59. The gap is the $425M cost reduction and other charges plus Linde AG purchase accounting, eight years after the merger.",

@@ -137,6 +137,13 @@
  },
  "catalysts": [
   {
+   "date": "2027-01-05",
+   "label": "Novo Nordisk's Glemway launches in the US (planned early January)",
+   "confirmed": false,
+   "note": "First new injectable competitor to Zepbound approved since the last review; watch early prescription data.",
+   "importance": "Medium"
+  },
+  {
    "date": "2027-02-04",
    "label": "Lilly Q4 2026 earnings and 2027 guidance (not yet announced; estimates 3 to 10 February)",
    "confirmed": false,
@@ -253,8 +260,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026), with prices to the 13 November 2026 close; news reviewed to 16 November. Q4 and 2027 guidance come in early February; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026), with prices to the 22 December 2026 close; news reviewed to 23 December. Q4 and 2027 guidance come in early February; this review refreshes after the print.",
   "headline": "The incretin leader, growing 39% on one molecule. Volume is winning; US price fell 7% in Q3, and price and policy decide how long the premium lasts.",
   "model": "Lilly discovers, makes and sells branded medicines. Tirzepatide, sold as Mounjaro for diabetes and Zepbound for obesity, is now the company.",
   "how_it_earns": [
@@ -364,6 +371,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "Retatrutide's Phase 3 TRIUMPH-5 trial showed 25.7% average weight loss (7 December, Innovation Day). The FDA approved the oral drug Foundayo (orforglipron) for type 2 diabetes on 11 December and the European Commission approved it for weight management and diabetes on 16 December. On 17 December the FDA approved Novo Nordisk's once-weekly Glemway, a new competitor to Zepbound, with a US launch planned for early January.",
+    "severity": "watch"
+   },
    {
     "flag": "Rebate estimate changes flattered revenue",
     "evidence": "Part of about $900M of Q3 one-off benefits came from favourable adjustments to rebate and discount estimates. Gross-to-net reserves are judgment calls.",

@@ -129,13 +129,6 @@
  "catalysts": [
   {
    "date": "2026-12-31",
-   "label": "2027 plan metrics press release, due by end of Q4 (no December plan event this year; exact date not given)",
-   "confirmed": false,
-   "note": "Management said it would reaffirm key 2027 metrics, including $20B of buybacks, by press release later in Q4.",
-   "importance": "Medium"
-  },
-  {
-   "date": "2026-12-31",
    "label": "Longtail (Guyana gas and condensate) final investment decision targeted by end-2026",
    "confirmed": false,
    "note": "Needs government approval of the development plan first; no approval confirmed as of 16 November.",
@@ -235,8 +228,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 10-Q (quarter to 30 September 2026). Prices to the 13 November 2026 close; news reviewed to 16 November. Q4 reports in late January; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 10-Q (quarter to 30 September 2026). Prices to the 22 December 2026 close; news reviewed to 23 December. Q4 reports in late January; this review refreshes after the print.",
   "headline": "Earnings doubled on a refining windfall from disrupted Middle East supply. The business is strong; this year's profit is not the run rate.",
   "model": "Exxon finds and produces oil and gas (Upstream), refines it into fuels (Energy Products), and makes chemicals and lubricants (Chemical and Specialty Products). Profit depends mostly on oil and gas prices and refining margins.",
   "how_it_earns": [
@@ -320,6 +313,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "On 1 December ExxonMobil gave 2027 guidance: production of about 5 million oil-equivalent barrels a day (2 million from the Permian), cash capex of $28B to $30B and $20B of share repurchases, and reaffirmed its 2030 plan of $25B earnings growth and $35B cash flow growth versus 2024 at constant prices and margins.",
+    "severity": "info"
+   },
    {
     "flag": "Earnings include a windfall",
     "evidence": "Refining margins above their 10-year range because capacity is unavailable after Middle East disruption.",

@@ -2,19 +2,19 @@
  "ticker": "COST",
  "name": "Costco",
  "depth": "deep",
- "as_of": "2026-09-24",
+ "as_of": "2026-12-10",
  "horizon": 3,
  "header": {
-  "one_liner": "The most loyal customers in retail and steady 6% to 7% comps, at 46 times earnings.",
-  "thesis": "Costco grew fiscal 2026 net sales 10% and EPS 14% to $20.76, with comparable sales up 6.6% excluding gasoline and currency, a 92.3% renewal rate in the US and Canada, and digital sales up a fifth. Nothing in the business is wrong. At about 49x fiscal 2027 earnings, the share price already assumes it stays that way for a long time."
+  "one_liner": "The most loyal customers in retail, comps accelerating, at about 45 times earnings.",
+  "thesis": "Costco's fiscal Q1 2027 net sales grew 12.7% with comparable sales up 7.7% excluding gasoline and currency, the US and Canada renewal rate rose to 92.4% and paid members reached 84.6M. Membership fee growth slowed to about 6% as the 2024 fee rise annualised, and EPS of $5.66 included $0.73 of tax and tariff-refund benefits. Nothing in the business is wrong; at about 45x fiscal 2027 earnings the share price already assumes it stays that way for a long time."
  },
  "base": {
-  "eps0": 22.6,
-  "eps_label": "FY2027E diluted EPS (year to August 2027): fiscal 2026 $20.76 less the $0.15 tariff-refund benefit, grown about 10%",
-  "rev0": 329.0,
+  "eps0": 23.3,
+  "eps_label": "FY2027E diluted EPS (year to August 2027): fiscal 2026 $20.76 less the $0.15 tariff-refund benefit, grown about 10%, plus the $0.73 of FQ1 one-offs ($0.47 of tax benefits and $0.26 net tariff refunds); the further refund management expects in FQ2 is not included",
+  "rev0": 331.0,
   "shares0": 0.4444,
   "div": 5.88,
-  "rev_label": "FY2027E total revenue ($B): fiscal 2026 $303.2B grown about 8.5% (comps, about 25 net new warehouses a year, membership fees)",
+  "rev_label": "FY2027E total revenue ($B): fiscal 2026 $303.2B grown about 9%; FQ1 revenue grew 12.6%, helped by higher gasoline prices, with adjusted comps of 7.7% and 33 planned openings",
   "fy0": 2027
  },
  "probs": {
@@ -28,16 +28,16 @@
    "bear": 5,
    "bull": 9,
    "kind": "sourced",
-   "why": "Comparable sales grew 6.6% in fiscal 2026 excluding gasoline and currency, on a 5% higher average ticket and 3% more shopping trips, plus 25 net new warehouses. The base case holds about 7.5% a year.",
-   "source": "Costco 10-K fiscal 2026 (MD&A); Q4 release"
+   "why": "Comparable sales grew 7.7% in FQ1 2027 excluding gasoline and currency (US 8.3%), up from 6.6% for fiscal 2026, with more shopping trips and a higher average ticket; Costco plans 33 new warehouses in fiscal 2027 on the way to 1,000. The base case holds about 7.5% a year, because FQ1 was helped by stockpiling and gasoline traffic.",
+   "source": "Costco FQ1 2027 release and call (10 December 2026); 10-K fiscal 2026"
   },
   "margin_end": {
    "base": 3.2,
    "bear": 2.9,
    "bull": 3.4,
    "kind": "judgment",
-   "why": "Net margin is about 3.0%: Costco deliberately keeps merchandise margins thin and earns on membership fees ($5.9B, +11%). The base case adds a little margin from membership fee growth and Kirkland Signature mix.",
-   "source": "10-K fiscal 2026 (gross margin, membership fees)"
+   "why": "Net margin is about 3.3% in FQ1 ($2.51B on $75.8B), lifted by one-off tax benefits and tariff refunds; underlying it is about 3%. Costco keeps merchandise margins thin and earns on membership fees (about $1.41B in FQ1, up about 6%). The base case adds a little margin from Executive upgrades and Kirkland Signature mix; management says refunds are being reinvested in lower prices.",
+   "source": "FQ1 2027 release and call (membership fees, tax and refund items)"
   },
   "share_chg": {
    "base": -0.2,
@@ -58,23 +58,27 @@
  },
  "pillars": [
   {
-   "title": "Comparable sales are steady",
-   "claim": "Fiscal 2026 comparable sales grew 6.6% excluding gasoline and currency: 5% from ticket, 3% from traffic.",
+   "title": "Comparable sales are accelerating",
+   "claim": "FQ1 2027 comparable sales grew 7.7% excluding gasoline and currency (11.0% reported), up from 6.6% for fiscal 2026.",
    "evidence": [
     {
-     "t": "Net sales $297.2B, +10.1%; total comparable sales +8.4% reported, +6.6% adjusted",
-     "src": "Q4 release; 10-K"
+     "t": "Net sales $74.36B, +12.7%; comps US +8.3%, Canada +4.8%, other international +7.3% excluding gasoline and currency",
+     "src": "FQ1 2027 release"
     }
    ],
-   "test": "Do adjusted comps stay above 5%?"
+   "test": "Do adjusted comps stay above 5% once stockpiling and gasoline traffic fade?"
   },
   {
    "title": "Members keep renewing",
-   "claim": "Paid members reached 84.1M, Executive members 42.3M, and renewal rates were 92.3% in the US and Canada.",
+   "claim": "Paid members reached 84.6M (+4.0%), Executive members 43.5M (+9.6%), and the US and Canada renewal rate rose to 92.4%.",
    "evidence": [
     {
-     "t": "Membership fee revenue $5,907M, +11%; worldwide renewal rate 89.8%",
-     "src": "10-K fiscal 2026"
+     "t": "Worldwide renewal rate 90.0%; Executive members 77.6% of sales",
+     "src": "FQ1 2027 call"
+    },
+    {
+     "t": "Membership fees about $1.41B vs $1.33B a year earlier: growth slowed to about 6% as the 2024 fee rise annualised",
+     "src": "FQ1 2027 release"
     }
    ],
    "test": "Does the worldwide renewal rate stay near 90% as international members grow?"
@@ -92,18 +96,18 @@
   },
   {
    "title": "Thin margin by design",
-   "claim": "Gross margin fell 3 basis points (up 10 excluding gasoline); Costco reinvests to keep its pricing authority.",
+   "claim": "Operating income rose 18.6% to $2.92B, but EPS of $5.66 included $0.47 of tax benefits and a $0.26 net tariff-refund gain; Costco is reinvesting refunds in lower prices.",
    "evidence": [
     {
-     "t": "Q4 EPS $6.75 included a $0.15 benefit from tariff refunds, partly reinvested in member values",
-     "src": "Q4 release"
+     "t": "Tariff refunds of $305M received in FQ1, partly reinvested in Kirkland Signature price cuts; FQ2 is the last quarter with a material effect",
+     "src": "FQ1 2027 call"
     },
     {
-     "t": "$30 special dividend (about $13.3B) declared 10 November; $4B buyback reauthorised to November 2030",
+     "t": "$30 special dividend (about $13.3B) paid 4 December; $4B buyback reauthorised to November 2030",
      "src": "8-K, 10 November 2026"
     }
    ],
-   "test": "Does EPS growth stay near 10% without one-offs?"
+   "test": "Does EPS growth stay near 10% once the one-offs drop out?"
   }
  ],
  "variant": {
@@ -128,17 +132,17 @@
  },
  "catalysts": [
   {
-   "date": "2026-11-24",
-   "label": "Record date for the $30 special dividend (paid 4 December)",
-   "confirmed": true,
-   "note": "About $13.3B in total, double the $15 special paid in January 2024. The share price will fall by about the dividend on the ex-date.",
+   "date": "2027-01-07",
+   "label": "Costco December sales results (early January; date not confirmed)",
+   "confirmed": false,
+   "note": "Watch adjusted comps against FQ1's 7.7% now that holiday stockpiling laps.",
    "importance": "Medium"
   },
   {
-   "date": "2026-12-10",
-   "label": "Costco fiscal Q1 2027 earnings (confirmed: after the close, call 2:00 pm PT)",
-   "confirmed": true,
-   "note": "Monthly sales reports in between; watch adjusted comps and membership fee growth.",
+   "date": "2027-03-04",
+   "label": "Costco fiscal Q2 2027 earnings (early March on past timing; not yet announced)",
+   "confirmed": false,
+   "note": "Management said FQ2 is the last quarter with a material tariff-refund effect. Watch membership fee growth against the 6% tripwire.",
    "importance": "High"
   }
  ],
@@ -149,12 +153,12 @@
    "metric": "comps",
    "op": "<",
    "threshold": 5,
-   "current": 6.6,
+   "current": 7.7,
    "unit": "%",
    "drivers": [
     "rev_cagr"
    ],
-   "src": "Q4 release"
+   "src": "FQ1 2027 release"
   },
   {
    "id": "c2",
@@ -162,12 +166,12 @@
    "metric": "renewal",
    "op": "<",
    "threshold": 91,
-   "current": 92.3,
+   "current": 92.4,
    "unit": "%",
    "drivers": [
     "rev_cagr"
    ],
-   "src": "10-K fiscal 2026"
+   "src": "FQ1 2027 call"
   },
   {
    "id": "c3",
@@ -175,12 +179,12 @@
    "metric": "fees",
    "op": "<",
    "threshold": 6,
-   "current": 11,
+   "current": 6.1,
    "unit": "%",
    "drivers": [
     "margin_end"
    ],
-   "src": "10-K fiscal 2026"
+   "src": "FQ1 2027: membership fees about $1.41B vs $1.329B a year earlier (rounded figure; close to the 6% line)"
   }
  ],
  "risks": [
@@ -197,6 +201,12 @@
   "hohn": "Customer loyalty, a fee annuity and pricing discipline; the return now depends on the multiple holding."
  },
  "sources": [
+  {
+   "tier": "A",
+   "title": "Costco FQ1 2027 operating results (press release)",
+   "url": "https://www.globenewswire.com/news-release/2026/12/10/3419636/0/en/index.html",
+   "date": "2026-12-10"
+  },
   {
    "tier": "A",
    "title": "Costco Wholesale Form 8-K, fiscal Q4 2026 results",
@@ -235,9 +245,9 @@
  ],
  "base_period_end": "2026-08-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Fiscal 2026 10-K (year to 30 August 2026) and Q4 release. Prices to the 13 November 2026 close; news reviewed to 16 November. Q1 fiscal 2027 reports in December; this review refreshes after the print.",
-  "headline": "Close to a flawless retailer. At 49x earnings the stock is priced like one.",
+  "as_of": "2026-12-23",
+  "basis": "FQ1 2027 release and call (12 weeks to 22 November 2026, reported 10 December) and the fiscal 2026 10-K. Prices to the 22 December 2026 close; news reviewed to 23 December. FQ2 reports in early March.",
+  "headline": "Close to a flawless retailer, and the first quarter got better. At about 45x earnings the stock is priced like one.",
   "model": "Costco charges an annual membership fee for access to warehouses that sell a limited range of goods at very low markups. Membership fees are most of the profit; merchandise is sold close to cost to keep members loyal.",
   "how_it_earns": [
    {
@@ -295,20 +305,20 @@
   },
   "what_numbers_say": [
    {
-    "t": "Sales +10%",
-    "d": "Fiscal 2026 net sales $297.2B; adjusted comps +6.6%."
+    "t": "Sales +12.7%",
+    "d": "FQ1 net sales $74.36B; comps +11.0% reported, +7.7% adjusted."
    },
    {
-    "t": "EPS +14%",
-    "d": "$20.76 vs $18.21, including a $0.15 one-off tariff refund in Q4."
+    "t": "EPS +26%, partly one-off",
+    "d": "$5.66 vs $4.50, including $0.47 of tax benefits and $0.26 of net tariff refunds."
    },
    {
-    "t": "Loyalty intact",
-    "d": "Renewal rate 92.3% in the US and Canada; 84.1M paid members."
+    "t": "Loyalty rising",
+    "d": "Renewal rate 92.4% in the US and Canada; 84.6M paid members, 43.5M Executive."
    },
    {
-    "t": "Digital +21%",
-    "d": "Digitally-enabled comps +20.7% excluding gasoline and currency."
+    "t": "Fees slowing",
+    "d": "Membership fees up about 6% as the 2024 fee increase annualised."
    }
   ],
   "balance": {
@@ -322,9 +332,9 @@
   },
   "flags": [
    {
-    "flag": "One-off in Q4",
-    "evidence": "A $0.15 per share benefit from IEEPA tariff refunds, partly reinvested in member values.",
-    "severity": "info"
+    "flag": "One-offs in FQ1",
+    "evidence": "EPS of $5.66 included $0.13 of stock-compensation tax benefit, $0.34 from the deductibility of the special dividend for 401(k) holders and $0.26 of net tariff refunds. Underlying EPS was about $4.93.",
+    "severity": "watch"
    },
    {
     "flag": "Valuation risk acknowledged by the company",
@@ -337,9 +347,9 @@
     "severity": "info"
    },
    {
-    "flag": "Special dividend sits outside the model",
-    "evidence": "The $30 special dividend (about 2.7% of the 13 November price) is paid within 12 months but is not in the engine's dividend line, so the stated 12-month return understates what a holder of record on 24 November receives by about that amount.",
-    "severity": "watch"
+    "flag": "Special dividend paid",
+    "evidence": "The $30 special dividend was paid on 4 December; the price fell by about the dividend on the ex-date, so price returns measured across late November understate what holders received.",
+    "severity": "info"
    }
   ],
   "forecast_basis": {
@@ -417,6 +427,12 @@
   "sources": [
    {
     "tier": "A",
+    "title": "Costco FQ1 2027 operating results (press release)",
+    "url": "https://www.globenewswire.com/news-release/2026/12/10/3419636/0/en/index.html",
+    "date": "2026-12-10"
+   },
+   {
+    "tier": "A",
     "title": "Costco Wholesale Form 10-K, fiscal year ended 30 August 2026",
     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000909832&type=10-K",
     "date": "2026-10-07"
@@ -429,28 +445,28 @@
    }
   ],
   "title": "Flawless, and priced that way",
-  "lead": "We rate Costco {rating} with a 12-month target of {pt} ({upside} upside, {ret} total return against a cost of equity of {hurdle}). Comps, renewals and digital growth are excellent, our next-year EPS is {vs_cons} consensus, and at 49x earnings the multiple, not the business, sets the return.",
+  "lead": "We rate Costco {rating} with a 12-month target of {pt} ({upside} upside, {ret} total return against a cost of equity of {hurdle}). Comps accelerated and renewals rose again, but fee growth slowed and part of the EPS beat was one-off. Our next-year EPS is {vs_cons} consensus, and at about 45x earnings the multiple, not the business, sets the return.",
   "call_reason": "The business is fine; the multiple carries the risk: the target implies {ret} over 12 months against a cost of equity of {hurdle}.",
   "arguments": [
    {
     "label": "Growth",
-    "text": "Fiscal 2026 net sales grew 10% with comparable sales up 6.6% excluding gasoline and currency, and digitally-enabled sales up about 21%."
+    "text": "FQ1 2027 net sales grew 12.7% with comparable sales up 7.7% excluding gasoline and currency, and digitally-enabled sales up about a fifth."
    },
    {
     "label": "Moat",
-    "text": "84M paid members renewing at 92% in the US and Canada, buying scale on a limited range, and Kirkland Signature. No rival has matched it."
+    "text": "84.6M paid members renewing at 92.4% in the US and Canada, buying scale on a limited range, and Kirkland Signature. No rival has matched it."
    },
    {
     "label": "Profitability",
-    "text": "A 3% net margin by design: merchandise is sold close to cost and $5.9B of membership fees (+11%) make most of the profit."
+    "text": "A 3% net margin by design: merchandise is sold close to cost and membership fees (about $1.41B in FQ1) make most of the profit. Fee growth slowed to about 6%."
    },
    {
     "label": "Capital",
-    "text": "Net cash of about $15B funds about 25 new warehouses a year, a $5.88 dividend and occasional special dividends."
+    "text": "The $30 special dividend (about $13.3B) was paid on 4 December; cash still funds 33 new warehouses this year and a $5.88 regular dividend."
    },
    {
     "label": "Valuation",
-    "text": "{peer_line} About 49x earnings is at the top of Costco's own range."
+    "text": "{peer_line} About 45x earnings is at the top of Costco's own range."
    }
   ],
   "thesis_long": [
