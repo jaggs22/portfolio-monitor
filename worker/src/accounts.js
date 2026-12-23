@@ -3,7 +3,7 @@
    - A sign-in returns a random 256-bit session token; only its SHA-256 is stored, with a 30-day expiry.
    - Five wrong passwords for one email lock sign-in for that email for 15 minutes.
    The app sends the token as "Authorization: Bearer <token>". Routes: POST /api/auth/signup, POST /api/auth/login,
-   GET /api/auth/me, POST /api/auth/logout, POST /api/auth/profile, POST /api/auth/password, POST /api/auth/delete. */
+   GET /api/auth/me, POST /api/auth/logout, GET and POST /api/auth/data (the investor's book), POST /api/auth/profile, POST /api/auth/password, POST /api/auth/delete. */
 
 const ITER = 100000;
 const SESSION_DAYS = 30;
@@ -119,12 +119,29 @@ export function makeAccounts(st, now = () => Date.now()) {
       await dropSessions(x.u.id, x.key); // other devices are signed out
       return json({ ok: true });
     },
+    /* The investor's book (positions as shares, with entry prices) and setup state, so it follows them to any device. */
+    async getData(token) {
+      const x = await userFromToken(token);
+      if (!x) return json({ error: 'Signed out' }, 401);
+      return json({ data: (await st.get('d:' + x.u.id)) || null });
+    },
+    async putData(token, b) {
+      const x = await userFromToken(token);
+      if (!x) return json({ error: 'Signed out' }, 401);
+      const data = b && b.data;
+      if (!data || typeof data !== 'object') return json({ error: 'Nothing to save' }, 400);
+      const text = JSON.stringify(data);
+      if (text.length > 64 * 1024) return json({ error: 'Too large to sync' }, 413);
+      const saved = Object.assign(JSON.parse(text), { updatedAt: now() });
+      await st.put('d:' + x.u.id, saved);
+      return json({ ok: true, updatedAt: saved.updatedAt });
+    },
     async remove(token, b) {
       const x = await userFromToken(token);
       if (!x) return json({ error: 'Signed out' }, 401);
       if (!(await checkPassword(x.u, b.password))) return json({ error: 'Your password is not right.', field: 'password' }, 401);
       await dropSessions(x.u.id, null);
-      await st.delete('us:' + x.u.id); await st.delete('e:' + x.u.email); await st.delete('u:' + x.u.id);
+      await st.delete('us:' + x.u.id); await st.delete('e:' + x.u.email); await st.delete('u:' + x.u.id); await st.delete('d:' + x.u.id);
       return json({ ok: true });
     },
   };
@@ -134,6 +151,7 @@ export async function route(request, A) {
   const path = new URL(request.url).pathname.replace(/^\/api\/auth\/?/, '');
   const token = ((request.headers.get('authorization') || '').match(/^Bearer\s+(\S+)$/i) || [])[1] || '';
   if (path === 'me' && request.method === 'GET') return A.me(token);
+  if (path === 'data' && request.method === 'GET') return A.getData(token);
   if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
   let b = {};
   try { b = await request.json(); } catch (e) { b = {}; }
@@ -143,6 +161,7 @@ export async function route(request, A) {
   if (path === 'profile') return A.profile(token, b);
   if (path === 'password') return A.password(token, b);
   if (path === 'delete') return A.remove(token, b);
+  if (path === 'data') return A.putData(token, b);
   return json({ error: 'unknown route' }, 404);
 }
 

@@ -52,9 +52,38 @@
       const w = Number(h.weight);
       if (!t || seen.has(t) || !isFinite(w) || w < 0) continue;
       seen.add(t);
-      out.push({ ticker: t, weight: w });
+      const o = { ticker: t, weight: w };
+      // A position held as shares moves with the market: weight is then its value at the latest price.
+      const sh = Number(h.shares), cost = Number(h.cost);
+      if (isFinite(sh) && sh > 0) { o.shares = sh; if (isFinite(cost) && cost > 0) o.cost = cost; if (isFinite(Number(h.at))) o.at = Number(h.at); }
+      out.push(o);
     }
     return out;
+  }
+
+  /* Turns dollar amounts into shares at a price, and values every position at the latest price.
+     dollarsToShares: [{ticker, weight}] + {T: price} -> positions with shares, cost and time.
+     valueBook: positions + {T: {price, prev}} -> value, cost, gain since entry, today's change, per position. */
+  function dollarsToShares(holdings, prices, at) {
+    return cleanHoldings(holdings).map((h) => {
+      if (h.shares) return h;
+      const p = prices && Number(prices[h.ticker]);
+      if (!(p > 0)) return h;
+      return { ticker: h.ticker, weight: h.weight, shares: h.weight / p, cost: p, at: at || Date.now() };
+    });
+  }
+  function valueBook(holdings, quotes) {
+    let value = 0, cost = 0, dayBase = 0, dayNow = 0;
+    const rows = cleanHoldings(holdings).map((h) => {
+      const q = quotes && quotes[h.ticker];
+      const price = q && Number(q.price) > 0 ? Number(q.price) : null;
+      const v = h.shares && price ? h.shares * price : h.weight;
+      const c = h.shares && h.cost ? h.shares * h.cost : h.weight;
+      value += v; cost += c;
+      if (h.shares && price && q.prev > 0) { dayNow += h.shares * price; dayBase += h.shares * Number(q.prev); }
+      return { ticker: h.ticker, shares: h.shares || null, price, value: v, cost: c, gain: v - c, gainPct: c ? v / c - 1 : null };
+    });
+    return { value, cost, gain: value - cost, gainPct: cost ? value / cost - 1 : null, day: dayBase ? dayNow - dayBase : null, dayPct: dayBase ? dayNow / dayBase - 1 : null, rows };
   }
 
   function totalWeight(holdings) {
@@ -375,7 +404,7 @@
 
   return {
     FORCES, FORCE_LABEL, FORCE_TRENDS, DEFAULT_HOLDINGS, ASK_QUESTIONS,
-    pctChange, cleanHoldings, totalWeight, portfolioMove,
+    pctChange, cleanHoldings, dollarsToShares, valueBook, totalWeight, portfolioMove,
     exposureOf, scoreItem, rankItems, splitDigest,
     sgt, formatSgt, formatDateLabel, staleness, marketNote, upcoming,
     computeVerdict, validateCard, weakestForces, falsifiersAtRisk,

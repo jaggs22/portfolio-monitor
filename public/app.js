@@ -16,9 +16,61 @@
     disputes: store.get('disputes', []) || [], tilt: store.get('tilt', null), deepen: store.get('deepen', []) || [],
     feedback: store.get('feedback', {}) || {}, covQ: '', tvSymbol: 'LIN', demoFiling: false
   };
-  const save = () => { store.set('disputes', state.disputes); store.set('tilt', state.tilt); store.set('deepen', state.deepen); store.set('holdings', state.holdings); };
+  let lastPos = null;
+  const save = () => {
+    store.set('disputes', state.disputes); store.set('tilt', state.tilt); store.set('deepen', state.deepen); store.set('holdings', state.holdings);
+    const k = JSON.stringify(L.cleanHoldings(state.holdings).map((x) => [x.ticker, x.shares || 0, x.weight]));
+    if (k !== lastPos) { lastPos = k; if (typeof BOOK !== 'undefined') BOOK.push(); }
+  };
   const usd = (v) => '$' + Math.round(v || 0).toLocaleString('en-US');
-  const bookUsd = () => (store.get('holdings_usd', false) ? L.cleanHoldings(state.holdings).reduce((a, x) => a + x.weight, 0) : 0);
+  /* ---------- the book moves with the market ----------
+     Positions are held as shares, bought at the price on the day they were set. Their value is shares x the
+     latest price, so the book rises and falls with the market instead of resetting to the dollars typed in. */
+  // A position bought during the current session moves from its purchase price, not from yesterday's close.
+  const quoteMap = () => { const o = {}; L.cleanHoldings(state.holdings).forEach((x) => { const p = priceOf(x.ticker); if (!p || !p.price) return; let prev = p.pct != null ? p.price / (1 + p.pct) : null; if (x.at && x.cost && x.at > prevCloseMs(p.asof || Date.now())) prev = x.cost; o[x.ticker] = { price: p.price, prev }; }); return o; };
+  const posKey = () => JSON.stringify(L.cleanHoldings(state.holdings).map((x) => [x.ticker, x.shares || 0, x.cost || 0]));
+  function syncShares() {
+    if (!state.data) return;
+    const before = posKey();
+    let hs = L.cleanHoldings(state.holdings);
+    if (!store.get('holdings_usd', false)) { hs = hs.map((x) => (x.shares ? x : Object.assign({}, x, { weight: Math.round(x.weight * 1000) }))); store.set('holdings_usd', true); }
+    const ent = store.get('entries', {}) || {}, px = {};
+    hs.forEach((x) => { const p = priceOf(x.ticker); px[x.ticker] = (ent[x.ticker] && ent[x.ticker].price) || (p && p.price) || null; });
+    hs = L.dollarsToShares(hs, px, Date.now());
+    const q = quoteMap();
+    hs = hs.map((x) => (x.shares && q[x.ticker] ? Object.assign({}, x, { weight: Math.round(x.shares * q[x.ticker].price * 100) / 100 }) : x));
+    state.holdings = hs;
+    store.set('holdings', hs);
+    if (posKey() !== before) BOOK.push();
+  }
+  const bookVal = () => L.valueBook(state.holdings, quoteMap());
+  const bookUsd = () => bookVal().value;
+
+  /* The book follows the account: saved on the server, fetched on sign-in on any device. */
+  const BOOK = {
+    timer: null,
+    push() {
+      if (!window.Auth || !store.token()) return;
+      clearTimeout(BOOK.timer);
+      BOOK.timer = setTimeout(() => {
+        const data = { holdings: L.cleanHoldings(state.holdings), holdings_usd: true, onboarded: !!store.get('onboarded', false) };
+        window.Auth.api('data', { data }).then((r) => { if (r.ok) store.set('book_synced_at', r.data.updatedAt); }).catch(() => {});
+      }, 1500);
+    },
+    async pull() {
+      if (!window.Auth || !store.token()) return false;
+      try {
+        const r = await window.Auth.api('data');
+        const d = r.ok && r.data && r.data.data;
+        if (!d || !Array.isArray(d.holdings)) return false;
+        if ((store.get('book_synced_at', 0) || 0) >= (d.updatedAt || 0)) return false;
+        state.holdings = L.cleanHoldings(d.holdings);
+        store.set('holdings', state.holdings); store.set('holdings_usd', true); store.set('book_synced_at', d.updatedAt);
+        if (d.onboarded) store.set('onboarded', true);
+        return true;
+      } catch (e) { return false; }
+    }
+  };
   const nameOf = (t) => (state.uniMap && state.uniMap[t] ? state.uniMap[t].name : t);
   let CORE = ['LIN', 'LLY', 'V']; // replaced by every full-research name once the universe loads
 
@@ -341,7 +393,13 @@
     out.push(h('section', { class: 'hero' },
       h('div', null, eyebrow('Your book · ' + today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })),
         h('h1', { style: { marginTop: '8px' } }, pm.move == null ? 'Your book is set' : [pm.fresh ? 'Since you set it, your book is ' : 'Your book is ', h('span', { class: fmt.dir(pm.move) }, (pm.move >= 0 ? 'up ' : 'down ') + fmt.pct(Math.abs(pm.move), 2)), pm.fresh ? '' : ' today']),
-        bookUsd() ? h('p', { class: 'book-usd' }, h('b', null, usd(bookUsd())), ' book', pm.move != null ? [' · ', h('span', { class: fmt.dir(pm.move) }, (pm.move >= 0 ? '+' : '−') + usd(Math.abs(pm.move * bookUsd()))), pm.fresh ? ' since you set it' : ' today'] : null) : null,
+        (() => {
+          const bv = bookVal();
+          if (!bv.value) return null;
+          return h('p', { class: 'book-usd' }, h('b', null, usd(bv.value)), ' book value',
+            bv.day != null && Math.abs(bv.day) >= 1 ? [' · ', h('span', { class: fmt.dir(bv.day) }, (bv.day >= 0 ? '+' : '−') + usd(Math.abs(bv.day))), ' today'] : null,
+            Math.abs(bv.gain) >= 1 ? [' · ', h('span', { class: fmt.dir(bv.gain) }, (bv.gain >= 0 ? '+' : '−') + usd(Math.abs(bv.gain)) + ` (${fmt.spct(bv.gainPct, 1)})`), ' since you set it'] : null);
+        })(),
         pm.move == null ? h('p', { class: 'sub' }, `Tracking starts from your entry prices when the US market next trades, ${new Date(nextOpenMs(Date.now())).toLocaleString('en-GB', { weekday: 'short', hour: 'numeric', minute: '2-digit' })} your time.`) : null,
         pm.move == null ? null : h('p', { class: 'sub' }, [pm.best ? `${nameOf(pm.best.ticker)} leads at ${fmt.spct(pm.best.change, 1)}` : null, pm.worst && pm.worst !== pm.best ? `${nameOf(pm.worst.ticker)} lags at ${fmt.spct(pm.worst.change, 1)}` : null].filter(Boolean).join('. ') + (pm.best ? '.' : ''))),
       btn('Edit holdings', holdingsWin, 'small')));
@@ -506,20 +564,22 @@
   /* ---------- holdings, backup, help, feedback ---------- */
   const stackOf = (fn) => { const n = fn(); n.classList.add('stack'); return n; };
   function holdingsWin() {
-    win.open({ title: 'Holdings', sub: 'In dollars. Your daily move is weighted by them. Kept on this device.', build: () => stackOf(() => {
+    win.open({ title: 'Holdings', sub: 'What each position is worth now. Positions are held as shares bought at the price on the day you set them, so the book moves with the market. Typing a new amount resets that position at today\'s price.', build: () => stackOf(() => {
       const hs = L.cleanHoldings(state.holdings).sort((a, b) => b.weight - a.weight);
-      const setAmt = (t, v) => { state.holdings = state.holdings.map((y) => (y.ticker === t ? { ticker: y.ticker, weight: v } : y)); store.set('holdings_usd', true); save(); render(); };
+      // Typing a dollar amount sets the position to that value at today's price; it then moves with the market.
+      const setAmt = (t, v) => { const p = priceOf(t); state.holdings = state.holdings.map((y) => (y.ticker === t ? (p && p.price ? { ticker: t, weight: v, shares: v / p.price, cost: p.price, at: Date.now() } : { ticker: t, weight: v }) : y)); store.set('holdings_usd', true); save(); render(); };
       const rows = hs.map((x) => {
         const inp = h('input', { type: 'text', inputmode: 'numeric', class: 'amt', 'aria-label': 'Dollars in ' + x.ticker });
         inp.value = usd(x.weight);
         inp.addEventListener('change', () => { const w = Number(inp.value.replace(/[^0-9.]/g, '')); if (!isFinite(w) || w < 0) { inp.value = usd(x.weight); return; } setAmt(x.ticker, w); inp.value = usd(w); tot.textContent = usd(bookUsd()); });
-        return h('div', { class: 'li' }, h('span', { class: 'tickers', style: { width: '52px' } }, x.ticker), h('div', { class: 'li-main' }, nameOf(x.ticker)), inp, h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Remove ' + x.ticker, onclick: () => { state.holdings = state.holdings.filter((y) => y.ticker !== x.ticker); save(); win.refresh(); render(); } }, icon('close')));
+        const row = bookVal().rows.find((y) => y.ticker === x.ticker);
+        return h('div', { class: 'li' }, h('span', { class: 'tickers', style: { width: '52px' } }, x.ticker), h('div', { class: 'li-main' }, h('div', null, nameOf(x.ticker)), x.shares ? h('div', { class: 'li-sub' }, `${x.shares.toLocaleString('en-US', { maximumFractionDigits: 2 })} shares · bought at ${fmt.px(x.cost)}${row && Math.abs(row.gain) >= 1 ? ` · ${row.gain >= 0 ? '+' : '−'}${usd(Math.abs(row.gain))}` : ''}`) : null), inp, h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Remove ' + x.ticker, onclick: () => { state.holdings = state.holdings.filter((y) => y.ticker !== x.ticker); save(); win.refresh(); render(); } }, icon('close')));
       });
       const held = new Set(hs.map((x) => x.ticker));
       const sel = h('select', { 'aria-label': 'Add a stock' }, h('option', { value: '' }, 'Add a stock'), state.data.universe.filter((u) => !held.has(u.ticker)).map((u) => h('option', { value: u.ticker }, `${u.ticker} · ${u.name}`)));
-      sel.addEventListener('change', () => { if (!sel.value) return; state.holdings = state.holdings.concat([{ ticker: sel.value, weight: 10000 }]); store.set('holdings_usd', true); save(); win.refresh(); render(); });
+      sel.addEventListener('change', () => { if (!sel.value) return; const p = priceOf(sel.value); state.holdings = state.holdings.concat([p && p.price ? { ticker: sel.value, weight: 10000, shares: 10000 / p.price, cost: p.price, at: Date.now() } : { ticker: sel.value, weight: 10000 }]); store.set('holdings_usd', true); save(); win.refresh(); render(); });
       const tot = h('b', null, usd(bookUsd()));
-      return h('div', null, h('div', { class: 'row-actions', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, 'Total ', tot), btn('Start over', () => { win.close(); OB.book(); }, 'small ghost')),
+      return h('div', null, h('div', { class: 'row-actions', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, 'Value now ', tot), btn('Start over', () => { win.close(); OB.book(); }, 'small ghost')),
         h('div', { class: 'card list' }, rows.length ? rows : h('div', { class: 'li' }, 'No holdings.')), sel);
     }) });
   }
@@ -551,7 +611,7 @@
         ['Dispute anything', 'In Scenarios, every assumption has a Dispute button. The engine argues back, shows what your number does to the return, and remembers your view on this device.'],
         ['Peers are yours to set', 'In Valuation, switch peers on and off. The median and the premium update instantly.'],
         ['Install it', 'On iPhone: Share, then Add to Home Screen. On Android: menu, then Install app.']].map(([t, d]) => disclose(t, d)),
-      note('Your holdings, disputes and peer choices stay in this browser. Export a backup from Your view.'))) });
+      note('Your book is saved with your account, so it is the same on the web and in the desktop app. Notes, disputes and peer choices stay on this device; export a backup from Your view.'))) });
   }
   function sendFeedback() {
     const text = L.feedbackToText(state.feedback, { app: CFG.appName });
@@ -575,6 +635,7 @@
       app.replaceChildren(h('div', { class: 'page' }, state.error ? [h('h1', null, 'Could not load'), h('p', { class: 'muted' }, state.error), btn('Try again', () => init(), 'primary')] : h('p', { class: 'muted' }, 'Loading…')));
       return;
     }
+    syncShares();
     const y = window.scrollY;
     let content;
     if (r.page === 'company' && state.uniMap[r.t]) content = CO.page(r.t, r.mode);
@@ -627,8 +688,10 @@
     // Re-check the session in the background; an expired or revoked one goes back to sign-in.
     window.Auth.check().then((st) => { if (st === 'signed-out') location.reload(); });
     lastRoute = route();
+    const pulled = BOOK.pull();
     render();
     await loadData();
+    await pulled;
     render();
     if (state.data && OB.maybeStart()) return subscribe();
     const r = route();

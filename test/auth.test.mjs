@@ -34,6 +34,12 @@ r = await call('login', { email: 'g@example.com', password: 'Moat2026x' }); asse
 r = await call('password', { current: 'Moat2026x', next: 'NewPass2027' }, t2); assert.equal(r.status, 200);
 r = await call('me', null, t1); assert.equal(r.status, 401, 'other device signed out');
 r = await call('me', null, t2); assert.equal(r.status, 200, 'this device stays signed in');
+// the book follows the account
+r = await call('data', null, t2); assert.equal((await r.json()).data, null);
+r = await call('data', { data: { holdings: [{ ticker: 'V', shares: 10, cost: 300, at: 1 }], onboarded: true } }, t2); assert.equal(r.status, 200);
+r = await call('data', null, t2); j = await r.json(); assert.equal(j.data.holdings[0].shares, 10); assert.ok(j.data.updatedAt);
+r = await call('data', null, 'bad'); assert.equal(r.status, 401);
+r = await call('data', { data: { big: 'x'.repeat(70000) } }, t2); assert.equal(r.status, 413);
 // lockout after five wrong passwords
 for (let i = 0; i < 5; i++) await call('login', { email: 'girish@example.com', password: 'bad' + i + 'xxxxx' });
 r = await call('login', { email: 'girish@example.com', password: 'NewPass2027' }); assert.equal(r.status, 429, 'locked');
