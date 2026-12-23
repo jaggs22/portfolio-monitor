@@ -23,3 +23,12 @@ class_name = "ChatLimits"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["ChatLimits"]
+
+# Investor accounts (full name, email, hashed password, sessions). SQLite-backed, free on the Workers Free plan.
+[[durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "Accounts"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Accounts"]

@@ -29,7 +29,8 @@ CASHFLOW = {
     "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsForCapitalImprovements"],
     "cfi": ["NetCashProvidedByUsedInInvestingActivities", "NetCashProvidedByUsedInInvestingActivitiesContinuingOperations"],
     "cff": ["NetCashProvidedByUsedInFinancingActivities", "NetCashProvidedByUsedInFinancingActivitiesContinuingOperations"],
-    "da": ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet"],
+    "da": ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet",
+           "DepreciationAmortizationAndOther", "DepreciationAmortizationAndImpairment", "CostDepreciationAmortizationAndDepletion"],
     "sbc": ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"],
     "dividends": ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"],
     "buybacks": ["PaymentsForRepurchaseOfCommonStock"],
@@ -113,6 +114,10 @@ def flow_series(facts, concepts):
             days = (_d(e["end"]) - _d(e["start"])).days
             b = _bucket(days)
             if b is None:
+                continue
+            # A twelve-month figure in a quarterly report is a trailing-twelve-month disclosure (Amazon files these for
+            # cash flow), not a fiscal year. Fiscal years come only from annual reports.
+            if b == 4 and str(e.get("form") or "").startswith("10-Q"):
                 continue
             if b == 1:
                 disc[e["end"]] = e["val"]
@@ -313,4 +318,38 @@ def build_filing(facts, latest, base_end):
         if s_new and s_old:
             out["shares_ratio"] = round(s_new / s_old, 6); any_metric = True
     out["metrics"] = any_metric
+    return out
+
+
+def provenance(facts, stmt):
+    """Which XBRL concept and which filing each annual figure came from, so a model can cite every cell.
+    Mirrors the priority order of build_statements: the first concept in the list that covers a period wins.
+    Returns {key: [{"tag", "accn", "form", "filed"} or None per annual period end]}."""
+    ends = (stmt or {}).get("annual", {}).get("period_ends") or []
+    out = {}
+    for key, concepts in list(INCOME.items()) + list(CASHFLOW.items()) + list(BALANCE.items()):
+        row = []
+        for end in ends:
+            hit = None
+            for concept in concepts:
+                cands = []
+                for e in _entries(facts, concept):
+                    if abs((_d(e["end"]) - _d(end)).days) > 8:
+                        continue
+                    if key in BALANCE:
+                        if e.get("start") and (_d(e["end"]) - _d(e["start"])).days != 0:
+                            continue
+                    else:
+                        if not e.get("start") or _bucket((_d(e["end"]) - _d(e["start"])).days) != 4:
+                            continue
+                        if str(e.get("form") or "").startswith("10-Q"):
+                            continue
+                    cands.append(e)
+                if cands:
+                    e = max(cands, key=lambda x: x.get("filed") or "")
+                    hit = {"tag": f"us-gaap:{concept}", "accn": e.get("accn"), "form": e.get("form"), "filed": e.get("filed")}
+                    break
+            row.append(hit)
+        if any(row):
+            out[key] = row
     return out

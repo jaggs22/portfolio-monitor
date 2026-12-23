@@ -67,6 +67,7 @@
     chev: '<path d="M9 5l7 7-7 7"/>',
     down: '<path d="M6 9l6 6 6-6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    clip: '<path d="M20.5 11.5l-8.3 8.3a5.2 5.2 0 0 1-7.4-7.4l8.3-8.3a3.5 3.5 0 0 1 4.9 4.9l-8.3 8.3a1.7 1.7 0 0 1-2.5-2.5l7.6-7.6"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
     moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
@@ -86,7 +87,12 @@
     book: '<path d="M12 3.5v8.5h8.5"/><path d="M20.5 15.5A8.5 8.5 0 1 1 8.5 4.2"/>',
     report: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
     chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/>',
-    calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'
+    calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/>',
+    gallery: '<rect x="3.5" y="4" width="7.5" height="7" rx="1.5"/><rect x="13" y="4" width="7.5" height="7" rx="1.5"/><path d="M4 19l3.5-4 3 2.5 4-5 5.5 6.5"/>',
+    download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
+    key: '<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L19 4M16 7l2.5 2.5M14 9l2 2"/>',
+    rank: '<path d="M5 20V13M12 20V5M19 20v-9"/>'
   };
   const icon = (id, cls) => h('span', { class: 'ic ' + (cls || ''), 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[id] || ''}</svg>` });
 
@@ -149,35 +155,44 @@
   /* ---------- storage ---------- */
   /* Device storage. Each username on a device gets its own holdings, disputes and peer choices: data keys are
      stored under u:<name>:<key>. The theme and the current username are device-wide. */
-  const GLOBAL = new Set(['theme', 'user', 'legacy_owner']);
+  const GLOBAL = new Set(['theme', 'user', 'legacy_owner', 'account', 'auth_token']);
   const raw = {
     get(k, fb) { try { const v = localStorage.getItem(k); return v === null ? fb : JSON.parse(v); } catch (e) { return fb; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
   };
   const userSlug = (n) => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  const scoped = (k) => { if (GLOBAL.has(k)) return k; const u = raw.get('user', null); return u ? `u:${userSlug(u)}:${k}` : k; };
+  /* Each signed-in account keeps its own holdings, notes, disputes and settings on this device, under u:<account id>:<key>. */
+  const scoped = (k) => {
+    if (GLOBAL.has(k)) return k;
+    const a = raw.get('account', null);
+    if (a && a.id) return `u:${a.id}:${k}`;
+    const u = raw.get('user', null);
+    return u ? `u:${userSlug(u)}:${k}` : k;
+  };
+  const keysOf = (prefix) => { try { return Object.keys(localStorage).filter((k) => k.startsWith(prefix)); } catch (e) { return []; } };
   const store = {
     get: (k, fb) => raw.get(scoped(k), fb),
     set: (k, v) => raw.set(scoped(k), v),
-    user: () => raw.get('user', null),
-    /* Sign in on this device. The first person to sign in inherits anything saved before usernames existed. */
-    signIn(name) {
-      const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
-      if (!n) return false;
-      raw.set('user', n);
-      if (!raw.get('legacy_owner', null)) {
-        raw.set('legacy_owner', userSlug(n));
-        try {
-          Object.keys(localStorage).filter((k) => !k.startsWith('u:') && !GLOBAL.has(k)).forEach((k) => {
-            const dest = `u:${userSlug(n)}:${k}`;
-            if (localStorage.getItem(dest) === null) localStorage.setItem(dest, localStorage.getItem(k));
-          });
-        } catch (e) { /* storage unavailable */ }
-      }
-      return true;
+    account: () => raw.get('account', null),
+    token: () => raw.get('auth_token', null),
+    user: () => { const a = raw.get('account', null); return a ? a.fullName : null; },
+    /* After a sign-in. The first time an account signs in on this device, it takes over the workspace saved here
+       under the old name-only sign-in (the one matching its name, or the only one there is). */
+    signIn(account, token) {
+      raw.set('account', account);
+      raw.set('auth_token', token);
+      const mine = `u:${account.id}:`;
+      if (keysOf(mine).length) return;
+      const legacy = Array.from(new Set(keysOf('u:').filter((k) => !/^u:u_/.test(k)).map((k) => k.split(':')[1])));
+      const first = userSlug(account.fullName).split(' ')[0];
+      const pick = legacy.find((n) => n === userSlug(account.fullName)) || legacy.find((n) => n === first) || (legacy.length === 1 ? legacy[0] : null);
+      if (!pick || raw.get('claimed:' + pick, false)) return;
+      keysOf(`u:${pick}:`).forEach((k) => { try { localStorage.setItem(mine + k.slice(`u:${pick}:`.length), localStorage.getItem(k)); } catch (e) { /* full */ } });
+      raw.set('claimed:' + pick, account.id);
     },
-    signOut() { raw.del('user'); }
+    updateAccount(account) { raw.set('account', account); },
+    signOut() { raw.del('account'); raw.del('auth_token'); raw.del('user'); }
   };
 
   /* ---------- theme ---------- */

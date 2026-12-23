@@ -1,6 +1,6 @@
 /* Service worker: offline shell plus fresh data.
    Bump VERSION whenever a shell file changes so installed copies pick it up. */
-const VERSION = 'v34';
+const VERSION = 'v38';
 const SHELL_CACHE = 'shell-' + VERSION;
 const DATA_CACHE = 'data-' + VERSION;
 const SHELL = [
@@ -11,6 +11,12 @@ const SHELL = [
   'engine.js',
   'ui.js',
   'company.js',
+  'models.js',
+  'docs.js',
+  'auth.js',
+  'mcpui.js',
+  'ranker.js',
+  'byok.js',
   'report.js',
   'onboard.js',
   'chat.js',

@@ -9,6 +9,51 @@
   window.makeChat = function (kit) {
     const { state, nameOf, CO } = kit;
     let ctxT = null, panel = null, busy = false, quota = null, live = '';
+    let pending = null, turnTools = [];
+    const MCP = window.desktop && window.desktop.mcp;
+    let toolCache = null;
+    async function myTools() {
+      if (!MCP) return [];
+      if (toolCache && Date.now() - toolCache.at < 30000) return toolCache.tools;
+      try { toolCache = { at: Date.now(), tools: await MCP.tools() }; } catch (e) { toolCache = { at: Date.now(), tools: [] }; }
+      return toolCache.tools;
+    }
+    // The model asked to use one of the user's tools: run it if the user said "always allow", otherwise ask.
+    async function onToolCall(t, args) {
+      const rec = { server: t.server, name: t.name, status: 'asking' };
+      turnTools.push(rec);
+      let ok = t.allowed;
+      if (!ok) {
+        ok = await new Promise((resolve) => { pending = { t, args, resolve }; render(); });
+        pending = null;
+      }
+      if (!ok) { rec.status = 'denied'; render(); return { text: 'The user declined this tool call. Answer without it, or ask them.', isError: true }; }
+      rec.status = 'running'; render();
+      try {
+        const r = await MCP.call(t.serverId, t.name, args);
+        rec.status = r.isError ? 'error' : 'done'; render();
+        return r;
+      } catch (e) { rec.status = 'error'; render(); return { text: 'Tool failed: ' + (e.message || e), isError: true }; }
+    }
+    function toolChips(list) {
+      if (!list || !list.length) return null;
+      const lab = { asking: 'waiting for you', running: 'running', done: 'used', error: 'failed', denied: 'declined' };
+      return h('div', { class: 'ch-tools' }, list.map((x) => h('span', { class: 'ch-tool ' + x.status }, icon('key'), `${x.name} · ${x.server} · ${lab[x.status] || x.status}`)));
+    }
+    function approvalCard() {
+      if (!pending) return null;
+      const { t, args, resolve } = pending;
+      let a = ''; try { a = JSON.stringify(args, null, 2); } catch (e) { a = String(args); }
+      const decide = (v) => { if (!pending) return; pending = null; resolve(v); };
+      return h('div', { class: 'ch-act ch-approve', role: 'group', 'aria-label': 'Approve tool use' },
+        h('div', { class: 'ch-act-t' }, h('span', { class: 'eyebrow' }, 'Use a tool?'),
+          h('p', null, h('b', null, t.name), ` from ${t.server}`), t.description ? h('small', null, t.description.slice(0, 200)) : null,
+          a && a !== '{}' ? h('pre', { class: 'ch-args' }, a.length > 800 ? a.slice(0, 800) + '…' : a) : null),
+        h('div', { class: 'ch-approve-b' },
+          btn('Allow once', () => decide(true), 'small primary'),
+          btn('Always allow', () => { MCP.allow(t.serverId, t.name, true).then(() => { toolCache = null; }); decide(true); }, 'small'),
+          btn('Deny', () => decide(false), 'small')));
+    }
     let painting = false;
     const paint = () => { if (painting) return; painting = true; requestAnimationFrame(() => { painting = false; render(); }); };
     /* Shared daily allowance (all users). At zero the chat locks until it resets: there is no paid fallback. */
@@ -22,27 +67,39 @@
       { id: 'gemini', name: 'Gemini', desc: 'Smarter, more careful answers. Google Gemini Flash.' },
       { id: 'groq', name: 'Groq', desc: 'Fastest replies. gpt-oss-120b; does not train on your chats.' }
     ];
-    const choice = () => { const v = store.get('chat_model', 'auto'); return MODELS.some((m) => m.id === v) ? v : 'auto'; };
+    const B = window.BYOK;
+    const byok = () => (B && B.active() && B.active().ready ? B.active() : null);
+    const choice = () => { const v = store.get('chat_model', 'auto'); if (v === 'byok') return byok() ? 'byok' : 'auto'; return MODELS.some((m) => m.id === v) ? v : 'auto'; };
+    const menuModels = () => (byok() ? [{ id: 'byok', name: byok().model, desc: `Your ${byok().provider} connection. Billed by them, no daily limit from us.` }] : []).concat(MODELS);
     const provOf = (id) => (quota && quota.providers && quota.providers[id]) || null;
     function modelMenu(anchor) {
       document.querySelectorAll('.ch-menu').forEach((n) => n.remove());
       const close = () => { menu.remove(); document.removeEventListener('pointerdown', out, true); };
       const out = (e) => { if (!menu.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) close(); };
-      const menu = h('div', { class: 'ch-menu', role: 'menu', 'aria-label': 'Choose a model' }, MODELS.map((m) => {
-        const pv = m.id === 'auto' ? null : provOf(m.id);
+      const menu = h('div', { class: 'ch-menu', role: 'menu', 'aria-label': 'Choose a model' }, menuModels().map((m) => {
+        const pv = m.id === 'auto' || m.id === 'byok' ? null : provOf(m.id);
         const off = pv && !pv.on;
         const sub = m.id === 'auto' ? (quota && quota.on !== false ? `${(quota.left || 0).toLocaleString('en-US')} left today` : '') : !pv ? '' : !pv.on ? 'Not set up' : pv.left === 0 ? 'Used up today' : `${pv.left.toLocaleString('en-US')} left today`;
         return h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(choice() === m.id), class: 'ch-mi' + (off ? ' off' : ''), disabled: off ? '' : null, onclick: () => { store.set('chat_model', m.id); close(); render(); } },
           h('span', { class: 'ch-mi-t' }, h('b', null, m.name), h('small', null, m.desc), sub ? h('em', null, sub) : null),
           choice() === m.id ? h('span', { class: 'ch-mi-ck', 'aria-hidden': 'true' }, '✓') : null);
-      }));
+      }), B ? h('button', { type: 'button', role: 'menuitem', class: 'ch-mi', onclick: () => {
+        close();
+        // the settings window would sit under the chat panel: step the panel aside, bring it back when settings close
+        const back = ctxT, here = location.hash;
+        panel.classList.remove('open'); document.body.classList.remove('chat-open');
+        B.openSettings(() => { if (byok() && store.get('chat_model', 'auto') !== 'byok') store.set('chat_model', 'byok'); render(); }, () => { if (location.hash === here) open(back); });
+      } },
+        h('span', { class: 'ch-mi-t' }, h('b', null, [icon('key'), ' Connect your own AI…']), h('small', null, 'Claude, ChatGPT models, Gemini and more through your own key or OpenRouter account'))) : null,
+      window.MCPUI && window.MCPUI.available ? h('button', { type: 'button', role: 'menuitem', class: 'ch-mi', onclick: () => { close(); const back = ctxT, here = location.hash; panel.classList.remove('open'); document.body.classList.remove('chat-open'); window.MCPUI.open(); toolCache = null; const w = setInterval(() => { if (!document.querySelector('.win')) { clearInterval(w); if (location.hash === here) open(back); } }, 400); } },
+        h('span', { class: 'ch-mi-t' }, h('b', null, [icon('key'), ' Your tools (MCP)…']), h('small', null, 'Add MCP servers the chat can use with your own AI connection'))) : null);
       panel.append(menu);
       const r = anchor.getBoundingClientRect(), pr = panel.getBoundingClientRect();
       menu.style.left = Math.max(12, r.left - pr.left) + 'px';
       menu.style.bottom = (pr.bottom - r.top + 8) + 'px';
       setTimeout(() => document.addEventListener('pointerdown', out, true));
     }
-    const locked = () => !!(quota && (quota.on === false || quota.left === 0));
+    const locked = () => choice() !== 'byok' && !!(quota && (quota.on === false || quota.left === 0));
     const resetLocal = () => (quota && quota.resets_at ? new Date(quota.resets_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '8:00am');
 
     /* ---------- the investor's own research ---------- */
@@ -164,6 +221,27 @@
 
     /* ---------- panel ---------- */
     const keyOf = (t) => t || 'general';
+    const D = window.Docs;
+    const attachedOf = (key) => (store.get('chat_docs', {})[key] || []);
+    const setAttached = (key, ids) => { const all = store.get('chat_docs', {}); all[key] = ids; store.set('chat_docs', all); };
+    async function attach(res) {
+      if (!res) return;
+      const key = keyOf(ctxT);
+      if (res.saved.length) setAttached(key, Array.from(new Set(attachedOf(key).concat(res.saved.map((d) => d.id)))));
+      res.skipped.forEach((x) => toast(`${x.name}: ${x.why}`));
+      if (res.saved.length) toast(`${res.saved.length === 1 ? res.saved[0].name : res.saved.length + ' documents'} attached. Ask about ${res.saved.length === 1 ? 'it' : 'them'}.`);
+      renderDocs();
+    }
+    async function renderDocs() {
+      if (!panel || !D) return;
+      const row = panel.querySelector('.ch-docs');
+      const key = keyOf(ctxT), ids = attachedOf(key);
+      const ds = (await Promise.all(ids.map(D.get))).filter(Boolean);
+      if (ds.length !== ids.length) setAttached(key, ds.map((d) => d.id));
+      row.replaceChildren(...ds.map((d) => h('span', { class: 'ch-doc', title: `${d.name}${d.pages ? ' · ' + d.pages + ' pages' : ''}${d.truncated ? ' · long: the start is read' : ''}` },
+        icon('report'), h('span', null, d.name), h('button', { type: 'button', 'aria-label': 'Remove ' + d.name, onclick: () => { setAttached(key, attachedOf(key).filter((x) => x !== d.id)); renderDocs(); } }, icon('close')))));
+      row.hidden = !ds.length;
+    }
     function suggestions(t) {
       if (!t) return ['Which of the full-research names looks cheapest?', 'What is coming up this month?', 'How do ratings work here?'];
       const c = CO.callOf(t, false);
@@ -188,31 +266,55 @@
           body.append(h('div', { class: 'ch-msg me' }, h('div', { class: 'ch-bub' }, m.content), save));
         } else {
           const { clean, acts } = parseTags(m.content);
-          body.append(h('div', { class: 'ch-msg ai' }, h('div', { class: 'ch-bub' }, md(clean)), m.fresh && i === xs.length - 1 ? acts.map((a) => actionCard(t, a)) : null, m.via ? h('small', { class: 'ch-via' }, 'via ' + m.via.replace(/^(models\/|@cf\/[^/]+\/|[a-z-]+\/)/, '')) : null));
+          body.append(h('div', { class: 'ch-msg ai' }, toolChips(m.tools), h('div', { class: 'ch-bub' }, md(clean)), m.fresh && i === xs.length - 1 ? acts.map((a) => actionCard(t, a)) : null, m.via ? h('small', { class: 'ch-via' }, 'via ' + m.via.replace(/^(models\/|@cf\/[^/]+\/|[a-z-]+\/)/, '')) : null));
         }
       });
+      if (busy && turnTools.length) body.append(h('div', { class: 'ch-msg ai' }, toolChips(turnTools)));
+      if (busy && pending) body.append(approvalCard());
       if (busy && live) body.append(h('div', { class: 'ch-msg ai' }, h('div', { class: 'ch-bub' }, md(parseTags(live.replace(/<think>[\s\S]*?(<\/think>|$)/g, '')).clean.replace(/\[\[[^\]]*$/, '')))));
       else if (busy) body.append(h('div', { class: 'ch-msg ai' }, h('div', { class: 'ch-bub ch-typing' }, h('i'), h('i'), h('i'))));
       const qn = panel.querySelector('.ch-quota'), comp = panel.querySelector('.ch-comp');
-      panel.querySelector('.ch-model-name').textContent = MODELS.find((m) => m.id === choice()).name;
+      panel.querySelector('.ch-model-name').textContent = (menuModels().find((m) => m.id === choice()) || MODELS[0]).name;
       comp.classList.toggle('off', locked());
       panel.querySelector('textarea').disabled = locked();
-      qn.textContent = !quota ? '' : quota.on === false ? 'Chat is not switched on yet. Notes and disputes still work.' : quota.left === 0 ? `Today's free allowance is used up for everyone. Back at ${resetLocal()} your time. Notes and disputes still work.` : `${quota.left.toLocaleString('en-US')} free message${quota.left === 1 ? '' : 's'} left today, shared by everyone`;
+      qn.textContent = choice() === 'byok' ? `Running on your ${byok().provider} connection (${byok().model}). Billed by ${byok().provider}.` : !quota ? '' : quota.on === false ? 'Chat is not switched on yet. Notes and disputes still work.' : quota.left === 0 ? `Today's free allowance is used up for everyone. Back at ${resetLocal()} your time. Notes and disputes still work.` : `${quota.left.toLocaleString('en-US')} free message${quota.left === 1 ? '' : 's'} left today, shared by everyone`;
+      if (MCP && choice() !== 'byok' && toolCache && toolCache.tools.length) qn.textContent += (qn.textContent ? ' · ' : '') + 'Your tools run only with your own AI connection';
       qn.classList.toggle('stop', locked());
       const ns = t ? notesOf(t) : [];
       panel.querySelector('.ch-notes').replaceChildren(...(ns.length ? [h('button', { type: 'button', class: 'ch-notes-btn', onclick: () => kit.go(`c/${t}`) }, icon('report'), `${ns.length} note${ns.length === 1 ? '' : 's'} in your research on ${nameOf(t)}`)] : []));
+      renderDocs();
       requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
     }
     async function send(q) {
       const text = String(q || '').trim();
       if (!text || busy || locked()) return;
-      const key = keyOf(ctxT), xs = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via }));
+      const key = keyOf(ctxT), xs = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via, tools: m.tools }));
       xs.push({ role: 'user', content: text });
       saveHist(key, xs);
       busy = true; render();
       let reply = null, err = null, via = '';
+      const docIds = D ? attachedOf(key) : [];
+      const docCtx = docIds.length ? await D.contextBlock(docIds, choice() === 'byok' ? 150000 : 12000) : '';
+      const ctxAll = docCtx + contextFor(ctxT);
+      if (choice() === 'byok') {
+        const who = byok();
+        turnTools = [];
+        const tools = await myTools();
+        try {
+          reply = await B.chat({ tools, onToolCall, messages: xs.slice(-12).map((m) => ({ role: m.role, content: m.content })), context: ctxAll, onToken: (o) => { live = o; paint(); } });
+          via = who.model;
+          if (!reply) { reply = null; err = 'No answer this time. Try again, or pick another model.'; }
+        } catch (e) { err = `${who.provider}: ${e.message || e}`; }
+        busy = false; live = '';
+        const ys0 = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via, tools: m.tools }));
+        ys0.push({ role: 'assistant', content: reply || err, fresh: !!reply, via, tools: turnTools.length ? turnTools.map((x) => ({ server: x.server, name: x.name, status: x.status })) : undefined });
+        turnTools = [];
+        saveHist(key, ys0);
+        render();
+        return;
+      }
       try {
-        const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: xs.slice(-12).map((m) => ({ role: m.role, content: m.content })), context: contextFor(ctxT), provider: choice() }) });
+        const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: xs.slice(-12).map((m) => ({ role: m.role, content: m.content })), context: ctxAll, provider: choice() }) });
         let j = {};
         if (r.ok && (r.headers.get('content-type') || '').includes('ndjson') && r.body) {
           // Streamed reply: show words as they arrive.
@@ -239,7 +341,7 @@
         if (typeof j.left === 'number') { quota = Object.assign({}, quota || { on: true }, { left: j.left, cap: j.cap != null ? j.cap : quota && quota.cap, used: j.used != null ? j.used : quota && quota.used, resets_at: j.resets_at || (quota && quota.resets_at) }); if (kit.onQuota) kit.onQuota(quota); }
       } catch (e) { err = 'No connection. Your message is kept; try again when you are online.'; }
       busy = false; live = '';
-      const ys = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via }));
+      const ys = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via, tools: m.tools }));
       ys.push({ role: 'assistant', content: reply || err, fresh: !!reply, via });
       saveHist(key, ys);
       render();
@@ -260,17 +362,24 @@
             h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Close', onclick: close }, icon('close'))),
           h('div', { class: 'ch-bar' }, sel, h('div', { class: 'ch-notes' })),
           h('div', { class: 'ch-body', 'aria-live': 'polite' }),
-          h('footer', { class: 'ch-foot' }, h('div', { class: 'ch-quota' }), h('div', { class: 'ch-comp' }, ta,
+          h('footer', { class: 'ch-foot' }, h('div', { class: 'ch-quota' }), h('div', { class: 'ch-docs', hidden: true }), h('div', { class: 'ch-comp' }, ta,
             h('div', { class: 'ch-row' },
+              D ? h('button', { type: 'button', class: 'icon-btn ch-attach', 'aria-label': 'Attach documents', title: D.canReadOffice ? 'Attach PDF, Word, Excel or text files' : 'Attach text or CSV files (PDF, Word and Excel in the desktop app)', onclick: () => D.pick().then(attach) }, icon('clip')) : null,
               h('button', { type: 'button', class: 'ch-model-btn', 'aria-haspopup': 'menu', 'aria-label': 'Choose a model', onclick: (e) => modelMenu(e.currentTarget) }, h('span', { class: 'ch-model-name' }), icon('down')),
               h('button', { type: 'button', class: 'ch-send', 'aria-label': 'Send', onclick: () => { const v = ta.value; ta.value = ''; grow(); send(v); } }, icon('chev')))),
-            h('small', null, 'Answers come from free AI models (Google Gemini, DeepSeek on NVIDIA, or Groq), so do not share anything confidential. Research discussion, not advice.')));
+            h('small', null, 'Answers come from free AI models (Google Gemini, DeepSeek on NVIDIA, or Groq) unless you connect your own under the model menu, so do not share anything confidential. Attached documents are read on this device and sent only with your messages. Research discussion, not advice.')));
         document.body.append(panel);
+        if (D) {
+          panel.addEventListener('dragover', (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); panel.classList.add('drop'); } });
+          panel.addEventListener('dragleave', (e) => { if (e.target === panel) panel.classList.remove('drop'); });
+          panel.addEventListener('drop', (e) => { e.preventDefault(); panel.classList.remove('drop'); D.fromDrop(e.dataTransfer).then(attach); });
+        }
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel && panel.classList.contains('open') && !document.querySelector('.win')) close(); });
       }
       panel.classList.add('open');
       document.body.classList.add('chat-open');
       render();
+      if (MCP) myTools().then(() => render());
       refreshQuota();
       const ta = panel.querySelector('textarea');
       if (opts && opts.view && ctxT) ta.placeholder = `My view on ${nameOf(ctxT)}: …`;
@@ -293,6 +402,7 @@
           ns.map((n) => h('div', { class: 'yv-note' }, h('p', null, n.text), h('small', null, new Date(n.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })), h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Delete note', onclick: () => delNote(t, n.id) }, icon('close')))),
           ds.map((d) => h('div', { class: 'yv-note disp' }, h('p', null, `${E.DRIVER_META[d.driver].label}: ${d.from} → ${d.to} ${E.DRIVER_META[d.driver].unit}${d.note ? '. ' + d.note : ''}`), h('small', null, 'Dispute'), h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Withdraw dispute', onclick: () => { state.disputes = state.disputes.filter((x) => x !== d); kit.save(); kit.render(); } }, icon('close'))))) : null);
     }
-    return { open, close, fab, viewPrompt, notesOf, notesAll, delNote, contextFor, refreshQuota, quota: () => quota };
+    function openWithDocs() { open(ctxT); if (D) D.pick().then(attach); }
+    return { open, openWithDocs, close, fab, viewPrompt, notesOf, notesAll, delNote, contextFor, refreshQuota, quota: () => quota };
   };
 })();

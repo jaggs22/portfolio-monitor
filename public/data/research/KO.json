@@ -211,8 +211,8 @@
  ],
  "base_period_end": "2026-10-02",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 10-Q and release (quarter to 2 October 2026). Prices to the 13 November 2026 close; news reviewed to 16 November. Q4 and 2027 guidance come in February; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 10-Q and release (quarter to 2 October 2026). Prices to the 22 December 2026 close; news reviewed to 23 December. Q4 and 2027 guidance come in February; this review refreshes after the print.",
   "headline": "A rare year of volume, margin and guidance all moving up. At 30x earnings, the stock already pays for it.",
   "model": "Coca-Cola makes concentrate and sells it to bottlers, which make, package and distribute the drinks. It earns high margins on concentrate and owns a few bottlers it is gradually selling.",
   "how_it_earns": [
@@ -308,6 +308,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "Howard G. Buffett, chairman of Berkshire Hathaway, rejoined the board on 9 December. On 17 December Coca-Cola and Coca-Cola Europacific Partners signed a non-binding letter of intent to move the Denmark and Finland bottling franchises to CCEP from 1 January 2029. Rob Gehring, president of North America since 1 December, was elected an executive vice president.",
+    "severity": "info"
+   },
    {
     "flag": "Concentrate shipments ahead of volume",
     "evidence": "Concentrate sales grew 7% vs unit case volume 5%; the company attributes the gap to timing.",
@@ -465,5 +470,55 @@
    "basis": "free cash flow",
    "label": "Last 12 months of cash from operations less capex, per share"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Brand habit, a global bottling and distribution system, and cooler and shelf space that rivals struggle to win.",
+   "sources": [
+    "Brand portfolio",
+    "Global bottling and distribution system",
+    "Shelf and cooler space",
+    "Asset-light concentrate model"
+   ]
+  },
+  "uncertainty": {
+   "level": "Low",
+   "why": "Stable volumes and an asset-light model; health trends, sugar taxes and currency are slow-moving risks."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "Refranchising bottlers improved returns; dividends are reliable, acquisitions have been mixed."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Non-alcoholic beverages, sold as concentrate to bottlers who manufacture and distribute locally.",
+  "structure": "Duopoly with PepsiCo in carbonated soft drinks in most countries; fragmented in other categories.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Habit: consumers ask for the brand, and a cold drink is bought on impulse where it is stocked."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Concentrate is cheap to make; the edge is in marketing and distribution, not in production."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Advertising and the bottling system are fixed costs per market; the leader spreads them over the most volume."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "Its share of carbonated soft drinks has been stable for decades."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "Returns on tangible capital are very high and consistent."
+   }
+  },
+  "verdict": "Habit combined with distribution scale; durable, with slow-moving demand risks.",
+  "strategy": "Keep adding brands outside soft drinks through the same system, and price to hold volume."
  }
 }

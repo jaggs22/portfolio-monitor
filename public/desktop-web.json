@@ -1,0 +1,1 @@
+{ "live": true, "minShell": "0.1.0", "note": "The desktop app loads its pages from the live site when its version is at least minShell; raise minShell when pages need newer desktop features." }

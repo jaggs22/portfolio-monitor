@@ -234,8 +234,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 10-Q (quarter to 30 September 2026). Prices to the 13 November 2026 close; news reviewed to 16 November. Q4 reports in early February; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 10-Q (quarter to 30 September 2026). Prices to the 22 December 2026 close; news reviewed to 23 December. Q4 reports in early February; this review refreshes after the print.",
   "headline": "Two engines now, Search and a doubling Cloud. But Alphabet has switched from buying back stock to issuing it to fund the AI build.",
   "model": "Alphabet earns most of its money from advertising on Google Search, YouTube and partner sites, and increasingly from Google Cloud, which rents AI computing (including its own TPU chips) and software to businesses. Subscriptions, devices and Other Bets make up the rest.",
   "how_it_earns": [
@@ -319,6 +319,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "Google added two eighth-generation TPU systems (TPU 8i Max and 8tx) in December, and the shares rose 5% on 17 December in an AI rally. Supply-chain reports say the ninth-generation TPU will be kept for Google's own data centers from 2028. Q4 results in early February are the next read on Cloud margin (36.2% in Q3).",
+    "severity": "info"
+   },
    {
     "flag": "Earnings include large paper gains",
     "evidence": "$116.3B of unrealised gains on private holdings in nine months; carrying value $128.2B. Not cash, and can reverse.",
@@ -507,5 +512,55 @@
   },
   "consensus": 14.81,
   "consensus_asof": "2026-11-03"
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Search habit and default distribution, the data that improves results, YouTube's audience, and its own AI chips and models.",
+   "sources": [
+    "Search distribution and data",
+    "YouTube's audience",
+    "Android and Chrome",
+    "Own AI chips (TPUs) and models"
+   ]
+  },
+  "uncertainty": {
+   "level": "High",
+   "why": "AI assistants could change how people search and how ads are priced, and regulators are targeting distribution deals; both can move the value a lot."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "Long record of high-return reinvestment and large buybacks, but capex has surged and debt has risen sharply to fund AI."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Search and search advertising, video advertising (YouTube), mobile operating system and browser, and cloud.",
+  "structure": "Near-monopoly in general search outside China; AI chat products from OpenAI, Microsoft and others are the first serious entrants in two decades.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Habit and defaults: most users never change the search engine their device or browser starts with."
+   },
+   "cost": {
+    "verdict": "strong",
+    "why": "Own TPUs and data centres lower the cost per query, important as AI answers cost more to serve."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Search quality improves with query volume and advertisers follow users: scale and captivity reinforce each other."
+   },
+   "share": {
+    "verdict": "moderate",
+    "why": "Search share has been stable for many years, but AI assistants are the first real test of it."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "Returns on capital have been far above the cost of capital, though heavy AI capex is lowering them."
+   }
+  },
+  "verdict": "A wide franchise facing its first credible technology shift; the barrier is intact but under test.",
+  "strategy": "Make AI answers part of Search rather than a substitute for it, and keep the cost per answer below rivals'."
  }
 }

@@ -9,6 +9,7 @@
    It shows before sign-in, because on iPhone an installed app keeps its own storage, separate from Safari. */
 (function () {
   'use strict';
+  if (window.desktop) return; // the desktop app is already installed
   const ua = navigator.userAgent || '';
   const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

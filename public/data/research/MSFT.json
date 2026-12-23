@@ -234,8 +234,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Fiscal Q1 2027 10-Q (quarter to 30 September 2026) and release. Prices to the 13 November 2026 close; news reviewed to 16 November. Q2 reports in late January; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Fiscal Q1 2027 10-Q (quarter to 30 September 2026) and release. Prices to the 22 December 2026 close; news reviewed to 23 December. Q2 reports in late January; this review refreshes after the print.",
   "headline": "The best-positioned AI platform, growing faster than a year ago. The return clears the cost of equity, but our numbers are close to the Street’s; the risk is the depreciation bill.",
   "model": "Microsoft sells cloud computing (Azure), workplace software (Microsoft 365, Teams, Dynamics, LinkedIn) and consumer products (Windows, Xbox, Bing). Most revenue is recurring subscriptions sold to businesses.",
   "how_it_earns": [
@@ -343,6 +343,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "No company-specific developments that change the research were found between 16 November and 23 December. Fiscal 2027 guidance from October (capex of about $175B; operating margin down by less than a point) stands.",
+    "severity": "info"
+   },
    {
     "flag": "OpenAI gains and losses excluded",
     "evidence": "Non-GAAP removes the equity-method impact of the OpenAI investment: +$0.03 to GAAP EPS this quarter, -$0.41 a year earlier.",
@@ -499,5 +504,55 @@
    "basis": "earnings",
    "label": "Operating EPS. Free cash flow is held down by the AI capex build, so on free cash flow the growth the price implies would be higher still"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Switching costs in an installed base of enterprise software and identity, a developer and security ecosystem, and hyperscale cloud scale.",
+   "sources": [
+    "Enterprise relationships and licensing",
+    "Microsoft 365 installed base",
+    "Hyperscale cloud scale",
+    "Developer and security ecosystem"
+   ]
+  },
+  "uncertainty": {
+   "level": "Medium",
+   "why": "The franchise is broad and recurring, but the AI capex race could lower returns on new capital and change where value sits in software."
+  },
+  "capital_allocation": {
+   "level": "Exemplary",
+   "why": "A long record of reinvestment at high returns and well-chosen acquisitions; the current capex surge is the test of that record."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Enterprise productivity, operating systems, identity and security software, and public cloud infrastructure and platforms.",
+  "structure": "Near-monopoly in office productivity and PC operating systems; three-player oligopoly in hyperscale cloud with Amazon and Google.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Files, workflows, identity and admin tools are built around Microsoft; switching means retraining and migration for whole organisations."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Own AI models and partnerships help, but rivals have comparable technology."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Software has near-zero marginal cost and cloud data centres have large fixed costs; spreading both over the biggest enterprise base is the edge."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "Office and Windows shares have barely moved in decades; Azure has gained share in cloud."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "Returns on capital have been far above the cost of capital for decades."
+   }
+  },
+  "verdict": "Captivity plus scale across several markets; one of the strongest franchises in the coverage.",
+  "strategy": "Price AI as an upgrade to the installed base rather than a new market, and keep capex tied to demand that customers have signed for."
  }
 }

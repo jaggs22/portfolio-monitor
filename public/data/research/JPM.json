@@ -233,8 +233,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 earnings release financial supplement (quarter to 30 September 2026). Prices to the 13 November 2026 close; news reviewed to 16 November. Q4 reports in mid-January; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 earnings release financial supplement (quarter to 30 September 2026). Prices to the 22 December 2026 close; news reviewed to 23 December. Q4 reports in mid-January; this review refreshes after the print.",
   "headline": "The strongest US bank, earning about 20% on tangible equity. The premium to peers is deserved and already in the price.",
   "model": "JPMorgan takes deposits and lends them out (consumer, card, commercial), runs the largest US investment bank and trading business, and manages money for wealthy clients and institutions. It earns the spread on loans, plus fees.",
   "how_it_earns": [
@@ -324,6 +324,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "At the Goldman Sachs conference on 9 December the CFO raised the 2027 expense outlook to about $116B to $117B, above the roughly $114B consensus he had pointed to in October, and kept 2027 net interest income excluding Markets at about $107B. CFO Jeremy Barnum is moving to vice chair, with a successor named. Full 2027 guidance comes with Q4 results on 14 January.",
+    "severity": "watch"
+   },
    {
     "flag": "One-off gain in Q2",
     "evidence": "A $4.6B net gain on Visa class C shares in the second quarter lifts nine-month EPS by about $1.30.",
@@ -487,5 +492,55 @@
    "exit_pe": "Exit P/E (3-year scenario only)"
   },
   "note_exit": "The 12-month target is set by return on equity against the cost of equity, so a dispute on the exit P/E changes the 3-year scenarios but not the target."
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "The lowest-cost deposit base among large US banks, scale in cards and payments, and technology spending no rival can match.",
+   "sources": [
+    "Lowest-cost deposit base",
+    "Scale in cards and payments",
+    "Investment banking league-table leadership",
+    "Technology spend no rival can match"
+   ]
+  },
+  "uncertainty": {
+   "level": "Medium",
+   "why": "Diversified and well capitalised, but bank earnings move with the credit cycle, rates and capital rules."
+  },
+  "capital_allocation": {
+   "level": "Exemplary",
+   "why": "Capital built in good years, used opportunistically (First Republic) and returned when excess; returns on tangible equity lead peers."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "US consumer and commercial banking, card issuing, payments, investment banking and markets, and asset and wealth management.",
+  "structure": "A handful of national banks lead US deposits and cards; investment banking and markets are a global oligopoly.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Deposit and payment relationships are sticky: direct deposits, bill pay and treasury systems are tedious to move."
+   },
+   "cost": {
+    "verdict": "strong",
+    "why": "A cheaper funding base and the ability to spread technology and compliance costs over the largest balance sheet."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Regulation, technology and brand costs are largely fixed; JPMorgan spreads them over more customers than anyone."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "It has gained US deposit share steadily for over a decade."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "Return on tangible equity has been above its cost of equity in almost every year since 2010."
+   }
+  },
+  "verdict": "A rare banking franchise: scale and cheap funding that rivals cannot reproduce.",
+  "strategy": "Keep the capital and cost edge; avoid growth that raises risk faster than return."
  }
 }

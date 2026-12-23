@@ -261,8 +261,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Fiscal 2026 10-K and Q4 release (year to 30 September 2026), the fiscal 2027 outlook from the call, and prices to the 13 November 2026 close; news reviewed to 16 November. Fiscal Q1 2027 reports in late January; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Fiscal 2026 10-K and Q4 release (year to 30 September 2026), the fiscal 2027 outlook from the call, and prices to the 22 December 2026 close; news reviewed to 23 December. Fiscal Q1 2027 reports in late January; this review refreshes after the print.",
   "headline": "A toll road on global spending with a 55% net margin. Quality is not in question; what Visa pays banks to stay is rising faster than what it earns.",
   "model": "Visa runs the network that connects card-issuing banks and merchants' banks. It earns a small fee on volume and per transaction, and never lends money.",
   "how_it_earns": [
@@ -362,6 +362,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "The merchant interchange settlement still awaits final court approval after preliminary approval in June; a separate Illinois swipe-fee appeal had a plaintiffs' brief due 21 December. Visa said Tap to Phone passed 1 billion transactions (16 December).",
+    "severity": "info"
+   },
    {
     "flag": "Litigation costs sit outside non-GAAP and outside class A",
     "evidence": "$469M of Q4 interchange provisions, excluded from non-GAAP. They are funded by reducing class B conversion rates, so class A EPS is unaffected.",
@@ -519,5 +524,55 @@
    "basis": "free cash flow",
    "label": "Last 12 months of cash from operations less capex, per share"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Network effect on both sides of every payment plus near-universal acceptance; issuers, merchants and consumers would all have to move together to leave.",
+   "sources": [
+    "Two-sided network effect",
+    "Near-universal acceptance",
+    "Bank relationships and tokens",
+    "Scale in fraud data"
+   ]
+  },
+  "uncertainty": {
+   "level": "Medium",
+   "why": "The franchise is steady, but regulators and the largest issuers decide how much of each transaction Visa keeps (interchange cases, routing rules, incentives to clients)."
+  },
+  "capital_allocation": {
+   "level": "Exemplary",
+   "why": "Capex is small, most free cash flow goes back through buybacks and dividends, and acquisitions have stayed close to the network."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Card network processing: authorising, clearing and settling card payments between issuing and acquiring banks, global outside China.",
+  "structure": "Duopoly with Mastercard in most markets; domestic schemes and account-to-account rails are the main entrants.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Cardholders carry the card that merchants take and merchants take the card cardholders carry: neither side can switch alone."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "No proprietary input, but the fraud and authorisation data built over decades is hard for an entrant to reproduce."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Network costs are largely fixed, so each extra transaction is almost pure margin; an entrant needs volume it cannot get without acceptance."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "Visa and Mastercard shares of card volume outside China have moved little in decades; challengers have won in domestic niches, not globally."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "Operating margins above 60% and returns on tangible capital far above any cost of capital for well over a decade."
+   }
+  },
+  "verdict": "Barriers to entry are among the strongest in the coverage: captivity on two sides, reinforced by scale.",
+  "strategy": "Defend the toll: manage incentives to large issuers, keep pace on tokens and real-time rails, and avoid giving regulators a reason to cap pricing."
  }
 }

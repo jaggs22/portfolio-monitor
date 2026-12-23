@@ -128,17 +128,10 @@
  },
  "catalysts": [
   {
-   "date": "2026-11-17",
-   "label": "Virginia SCC evidentiary hearing on the Dominion merger opens (case PUR-2026-00112)",
+   "date": "2027-01-11",
+   "label": "Virginia SCC decision on the Dominion merger due by this date (case PUR-2026-00112)",
    "confirmed": true,
-   "note": "NextEra and Dominion accepted 101 of 117 conditions proposed by SCC staff and the consumer counsel and 13 more with changes, including a ring-fenced holding company for Dominion Energy Virginia.",
-   "importance": "High"
-  },
-  {
-   "date": "2026-12-08",
-   "label": "South Carolina PSC evidentiary hearing on the Dominion merger (Docket 2026-186-EG)",
-   "confirmed": true,
-   "note": "Proposed order due 29 December.",
+   "note": "Staff recommended rejection as proposed; the companies accepted 101 of 117 conditions.",
    "importance": "High"
   },
   {
@@ -249,8 +242,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026). Prices to the 13 November 2026 close; news reviewed to 16 November. South Carolina merger order expected by 29 January 2027; this review refreshes then.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026). Prices to the 22 December 2026 close; news reviewed to 23 December. South Carolina merger order expected by 29 January 2027; this review refreshes then.",
   "headline": "Two growth engines and a transforming merger. 8%+ EPS growth is credible; at 21x the shares already pay for it.",
   "model": "NextEra owns Florida Power & Light, a regulated utility that earns an allowed return on what it invests, and NextEra Energy Resources, which builds wind, solar and battery projects and sells the power under long contracts.",
   "how_it_earns": [
@@ -328,6 +321,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "Virginia SCC hearings on the Dominion merger have concluded; the commission must rule by 11 January 2027. Commission staff had recommended rejecting the deal as proposed (October), and the companies accepted 101 of 117 proposed conditions (November). The South Carolina hearing was held on 8 December. FPL sold floating-rate notes and three series of first-mortgage bonds in early December.",
+    "severity": "watch"
+   },
    {
     "flag": "GAAP and adjusted diverge",
     "evidence": "Q3 GAAP EPS $2.28 vs adjusted $1.24, mostly derivative marks.",
@@ -484,5 +482,55 @@
    "basis": "earnings",
    "label": "Adjusted EPS. A utility’s free cash flow is negative while it builds rate base, which is funded with debt and equity"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "narrow",
+   "why": "A regulated monopoly in Florida with allowed returns, plus scale and cost of capital in renewables development that rivals struggle to match.",
+   "sources": [
+    "Regulated franchise in Florida",
+    "Scale in renewables procurement and construction",
+    "Balance sheet and cost of capital",
+    "Transmission and interconnection positions"
+   ]
+  },
+  "uncertainty": {
+   "level": "Medium",
+   "why": "Regulated earnings are steady, but tax-credit policy, interest rates and regulators' decisions on deals drive the value of the growth."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "A long record of building at returns above the cost of capital, but leverage is high and growth depends on continued access to capital."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Regulated electricity supply in Florida (FPL) and contracted renewable generation and storage across the US.",
+  "structure": "FPL is a legal monopoly in its territory; renewables development is competitive with many developers.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "FPL customers cannot choose another utility."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Procurement scale and engineering lower the cost per megawatt in renewables."
+   },
+   "scale": {
+    "verdict": "moderate",
+    "why": "Efficient scale in its Florida territory; in renewables scale helps on cost but does not stop rivals bidding."
+   },
+   "share": {
+    "verdict": "moderate",
+    "why": "Florida position is fixed by regulation; renewables share is competitive."
+   },
+   "returns": {
+    "verdict": "moderate",
+    "why": "Allowed returns are set near the cost of equity, slightly above it in Florida; renewables returns are contract-dependent."
+   }
+  },
+  "verdict": "The regulated part is protected but capped by the regulator; the renewables part is a cost advantage in a competitive market.",
+  "strategy": "Keep FPL's costs and service the best in the state so regulators allow fair returns, and bid only on projects where its cost edge is clear."
  }
 }

@@ -64,3 +64,27 @@
   to = "https://raw.githubusercontent.com/jaggs22/portfolio-monitor/data/news/:t.json"
   status = 200
   force = true
+
+[[redirects]]
+  from = "/api/consensus"
+  to = "https://raw.githubusercontent.com/jaggs22/portfolio-monitor/data/consensus.json"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/models"
+  to = "https://raw.githubusercontent.com/jaggs22/portfolio-monitor/data/models/index.json"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/model/:t"
+  to = "https://raw.githubusercontent.com/jaggs22/portfolio-monitor/data/models/:t.xlsx"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/modeldata/:t"
+  to = "https://raw.githubusercontent.com/jaggs22/portfolio-monitor/data/models/:t.json"
+  status = 200
+  force = true

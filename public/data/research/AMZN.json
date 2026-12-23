@@ -242,8 +242,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026). Prices to the 13 November 2026 close; news reviewed to 16 November. Q4 reports in early February; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026). Prices to the 22 December 2026 close; news reviewed to 23 December. Q4 reports in early February; this review refreshes after the print.",
   "headline": "Record margins and AWS back near 40% growth. The catch is capex: free cash flow has gone negative.",
   "model": "Amazon runs the largest online store, a marketplace for third-party sellers, a fast-growing advertising business and AWS, the largest cloud provider. Retail is high-volume and low-margin; AWS and advertising make most of the profit.",
   "how_it_earns": [
@@ -331,6 +331,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "At re:Invent (early December) AWS launched Amazon Ergo, an open-weights frontier model for agentic and coding work, the Trainium3SR inference system and EC2 instances on NVIDIA's Vera Rubin; Trainium4 is expected in the second half of 2027. No change to Q4 guidance.",
+    "severity": "info"
+   },
    {
     "flag": "Reported earnings include AI-stake gains",
     "evidence": "Nine-month other income $68.4B, mostly equity revaluations. Q3 net income fell despite operating income up 61%.",
@@ -529,5 +534,55 @@
   },
   "consensus": 10.67,
   "consensus_asof": "2026-11-03"
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Logistics network and delivery speed, Prime membership habit, AWS switching costs and scale, and shopping data that powers its ad business.",
+   "sources": [
+    "Logistics network and delivery speed",
+    "Prime membership",
+    "AWS scale and customer base",
+    "Shopping data for advertising"
+   ]
+  },
+  "uncertainty": {
+   "level": "High",
+   "why": "Very large and fast-growing capex for AI and logistics makes returns on new capital the central question; regulation of the marketplace is a second risk."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "Bold reinvestment has built AWS and logistics, but the current capex surge is large relative to cash flow and debt is rising."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "US and international online retail and marketplace, retail advertising, and public cloud (AWS).",
+  "structure": "Leader in US online retail; three-player oligopoly in hyperscale cloud with Microsoft and Google.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Prime members default to Amazon; AWS customers build on its services and pay to move data out."
+   },
+   "cost": {
+    "verdict": "strong",
+    "why": "A logistics network and fulfilment density no rival has built at the same scale lowers delivered cost per order."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Logistics and cloud costs are largely fixed; the largest volume gets the lowest unit cost, and sellers follow buyers."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "Share of US online retail and of cloud have held or grown."
+   },
+   "returns": {
+    "verdict": "moderate",
+    "why": "AWS and advertising earn well above the cost of capital; retail returns are thinner and the capex surge is lowering group returns."
+   }
+  },
+  "verdict": "Scale with captivity in both retail and cloud; the question is whether new capital earns what the old did.",
+  "strategy": "Fill the network it has built before adding more, and keep AWS pricing ahead of the cost of AI capacity."
  }
 }

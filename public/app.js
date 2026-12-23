@@ -16,9 +16,61 @@
     disputes: store.get('disputes', []) || [], tilt: store.get('tilt', null), deepen: store.get('deepen', []) || [],
     feedback: store.get('feedback', {}) || {}, covQ: '', tvSymbol: 'LIN', demoFiling: false
   };
-  const save = () => { store.set('disputes', state.disputes); store.set('tilt', state.tilt); store.set('deepen', state.deepen); store.set('holdings', state.holdings); };
+  let lastPos = null;
+  const save = () => {
+    store.set('disputes', state.disputes); store.set('tilt', state.tilt); store.set('deepen', state.deepen); store.set('holdings', state.holdings);
+    const k = JSON.stringify(L.cleanHoldings(state.holdings).map((x) => [x.ticker, x.shares || 0, x.weight]));
+    if (k !== lastPos) { lastPos = k; if (typeof BOOK !== 'undefined') BOOK.push(); }
+  };
   const usd = (v) => '$' + Math.round(v || 0).toLocaleString('en-US');
-  const bookUsd = () => (store.get('holdings_usd', false) ? L.cleanHoldings(state.holdings).reduce((a, x) => a + x.weight, 0) : 0);
+  /* ---------- the book moves with the market ----------
+     Positions are held as shares, bought at the price on the day they were set. Their value is shares x the
+     latest price, so the book rises and falls with the market instead of resetting to the dollars typed in. */
+  // A position bought during the current session moves from its purchase price, not from yesterday's close.
+  const quoteMap = () => { const o = {}; L.cleanHoldings(state.holdings).forEach((x) => { const p = priceOf(x.ticker); if (!p || !p.price) return; let prev = p.pct != null ? p.price / (1 + p.pct) : null; if (x.at && x.cost && x.at > prevCloseMs(p.asof || Date.now())) prev = x.cost; o[x.ticker] = { price: p.price, prev }; }); return o; };
+  const posKey = () => JSON.stringify(L.cleanHoldings(state.holdings).map((x) => [x.ticker, x.shares || 0, x.cost || 0]));
+  function syncShares() {
+    if (!state.data) return;
+    const before = posKey();
+    let hs = L.cleanHoldings(state.holdings);
+    if (!store.get('holdings_usd', false)) { hs = hs.map((x) => (x.shares ? x : Object.assign({}, x, { weight: Math.round(x.weight * 1000) }))); store.set('holdings_usd', true); }
+    const ent = store.get('entries', {}) || {}, px = {};
+    hs.forEach((x) => { const p = priceOf(x.ticker); px[x.ticker] = (ent[x.ticker] && ent[x.ticker].price) || (p && p.price) || null; });
+    hs = L.dollarsToShares(hs, px, Date.now());
+    const q = quoteMap();
+    hs = hs.map((x) => (x.shares && q[x.ticker] ? Object.assign({}, x, { weight: Math.round(x.shares * q[x.ticker].price * 100) / 100 }) : x));
+    state.holdings = hs;
+    store.set('holdings', hs);
+    if (posKey() !== before) BOOK.push();
+  }
+  const bookVal = () => L.valueBook(state.holdings, quoteMap());
+  const bookUsd = () => bookVal().value;
+
+  /* The book follows the account: saved on the server, fetched on sign-in on any device. */
+  const BOOK = {
+    timer: null,
+    push() {
+      if (!window.Auth || !store.token()) return;
+      clearTimeout(BOOK.timer);
+      BOOK.timer = setTimeout(() => {
+        const data = { holdings: L.cleanHoldings(state.holdings), holdings_usd: true, onboarded: !!store.get('onboarded', false) };
+        window.Auth.api('data', { data }).then((r) => { if (r.ok) store.set('book_synced_at', r.data.updatedAt); }).catch(() => {});
+      }, 1500);
+    },
+    async pull() {
+      if (!window.Auth || !store.token()) return false;
+      try {
+        const r = await window.Auth.api('data');
+        const d = r.ok && r.data && r.data.data;
+        if (!d || !Array.isArray(d.holdings)) return false;
+        if ((store.get('book_synced_at', 0) || 0) >= (d.updatedAt || 0)) return false;
+        state.holdings = L.cleanHoldings(d.holdings);
+        store.set('holdings', state.holdings); store.set('holdings_usd', true); store.set('book_synced_at', d.updatedAt);
+        if (d.onboarded) store.set('onboarded', true);
+        return true;
+      } catch (e) { return false; }
+    }
+  };
   const nameOf = (t) => (state.uniMap && state.uniMap[t] ? state.uniMap[t].name : t);
   let CORE = ['LIN', 'LLY', 'V']; // replaced by every full-research name once the universe loads
 
@@ -103,22 +155,8 @@
   const userName = () => store.user() || '';
   const initial = () => (userName().trim()[0] || '?').toUpperCase();
   const workspaceName = () => (userName() ? `${userName()}'s workspace` : 'Your workspace');
-  /* Sign-in: a username only, no password. It names the workspace and keeps each person's data separate on this device. */
-  function gate() {
-    const inp = h('input', { type: 'text', class: 'gate-in', placeholder: 'Enter your name', autocomplete: 'given-name', autocapitalize: 'words', maxlength: '40', 'aria-label': 'Your name' });
-    const go2 = () => { if (store.signIn(inp.value)) location.reload(); else inp.focus(); };
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go2(); });
-    const view = h('div', { class: 'gate' }, h('div', { class: 'gate-card' },
-      UI.logo('gate-mark'),
-      h('h1', null, CFG.appName || 'Moat Monitor'),
-      h('p', { class: 'gate-sub' }, 'AI Native Equity Research'),
-      h('label', { class: 'gate-q' }, 'What should we call you?'),
-      inp,
-      btn('Continue', go2, 'primary'),
-      h('p', { class: 'gate-note' }, 'No password. Your name labels your workspace and keeps your book separate from anyone else on this device.')));
-    $('#app').replaceChildren(view);
-    setTimeout(() => inp.focus(), 50);
-  }
+  /* Sign-in: accounts with full name, email and password (auth.js). */
+  function gate(mode) { window.Auth.gate($('#app'), mode); }
   function tabbar(r) {
     return h('nav', { class: 'tabbar', 'aria-label': 'Main' }, NAV.map(([id, path, label, ic]) => h('a', { href: '#/' + path, 'aria-current': r.page === id || (id === 'coverage' && r.page === 'company') ? 'page' : null }, icon(ic), label)));
   }
@@ -150,11 +188,13 @@
       window.MoatInstall && window.MoatInstall.available() ? item('ext', 'Install the app', () => window.MoatInstall.open()) : null,
       item(isDark() ? 'sun' : 'moon', isDark() ? 'Light mode' : 'Dark mode', () => { applyTheme(isDark() ? 'light' : 'dark'); render(); }),
       item('view', 'Your view and disputes', () => go('view')),
+      window.MCPUI && window.MCPUI.available ? item('key', 'Your tools (MCP)', () => window.MCPUI.open()) : null,
       h('hr'),
       item('news', 'How this works', helpWin),
       item('ext', 'Send feedback', sendFeedback),
       h('hr'),
-      item('view', 'Switch user', () => { store.signOut(); location.reload(); }));
+      item('view', 'Your profile', () => window.Auth.profile()),
+      item('ext', 'Sign out', () => window.Auth.signOut()));
 
     document.body.append(pop);
     const top = r.bottom + 6 + pop.offsetHeight > innerHeight ? r.top - pop.offsetHeight - 6 : r.bottom + 6;
@@ -282,6 +322,70 @@
     if (!Object.keys(prices).length) out.move = null;
     return out;
   }
+  /* ---------- stock ranker (ranker.js does the maths) ---------- */
+  const RK = window.Ranker;
+  const rk = { data: {}, cons: undefined, loading: false };
+  function rankerLoad(tickers) {
+    if (rk.cons === undefined) { rk.cons = null; D.get('consensus').then((r) => { rk.cons = r.data || { tickers: {} }; render(true); }); }
+    tickers.forEach((t) => {
+      if (rk.data[t]) return;
+      rk.data[t] = { ticker: t, f: undefined, hist: undefined };
+      D.get('fundamentals', t).then((r) => { rk.data[t].f = r.data; render(true); });
+      D.get('history', t).then((r) => { rk.data[t].hist = r.data; render(true); });
+    });
+  }
+  function rankerCfg() {
+    const c = store.get('ranker', null) || {};
+    return { universe: c.universe || 'book', picks: (c.picks && c.picks.length ? c.picks : [{ metric: 'fcfm', period: '3', weight: 1 }, { metric: 'roe', period: '3', weight: 1 }, { metric: 'revg', period: '3', weight: 1 }]) };
+  }
+  function rankerSection(held) {
+    const cfg = rankerCfg();
+    const universe = cfg.universe === 'book' && held.length >= 2 ? held : CORE;
+    rankerLoad(CORE);
+    const data = universe.map((t) => Object.assign({}, rk.data[t], { cons: rk.cons && rk.cons.tickers ? rk.cons.tickers[t] : null }));
+    const pending = data.some((d) => d.f === undefined || d.hist === undefined) || rk.cons === null;
+    const setCfg = (c) => { store.set('ranker', c); render(true); };
+    const picks = cfg.picks.filter((p) => RK.METRICS[p.metric]);
+    // keep every pick's period valid for the data we have
+    picks.forEach((p) => { const o = RK.periodOptions(p.metric, data); if (o.length && !o.some((x) => x[0] === p.period)) p.period = o.find((x) => x[0] === '3' || x[0] === '3y' || x[0] === '3m') ? o.find((x) => x[0] === '3' || x[0] === '3y' || x[0] === '3m')[0] : o[o.length - 1][0]; });
+    const used = new Set(picks.map((p) => p.metric));
+    const fmtV = (v) => (v == null ? '–' : fmt.spct(v, 1).replace('+', v > 0 ? '+' : ''));
+    const pickRow = (p, i) => {
+      const opts = RK.periodOptions(p.metric, data);
+      return h('div', { class: 'rk-pick' },
+        h('b', null, RK.METRICS[p.metric].label),
+        h('select', { class: 'sel', 'aria-label': RK.METRICS[p.metric].label + ' period', onchange: (e) => { picks[i].period = e.target.value; setCfg({ universe: cfg.universe, picks }); } },
+          opts.length ? opts.map(([k, n]) => h('option', { value: k, selected: k === p.period ? '' : null }, n)) : h('option', null, pending ? 'Loading…' : 'No data yet')),
+        h('select', { class: 'sel', 'aria-label': 'Weight', title: 'Weight in the composite score', onchange: (e) => { picks[i].weight = +e.target.value; setCfg({ universe: cfg.universe, picks }); } },
+          [1, 2, 3].map((w) => h('option', { value: String(w), selected: (p.weight || 1) === w ? '' : null }, `Weight ${w}x`))),
+        picks.length > 1 ? h('button', { type: 'button', class: 'btn small ghost', 'aria-label': 'Remove ' + RK.METRICS[p.metric].label, onclick: () => setCfg({ universe: cfg.universe, picks: picks.filter((_, j) => j !== i) }) }, '×') : null);
+    };
+    const addable = Object.keys(RK.METRICS).filter((m) => !used.has(m));
+    const result = pending && !data.some((d) => d.f) ? null : RK.rank(picks, data);
+    const table = result ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl rk' },
+      h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Company'), picks.map((p) => h('th', null, RK.METRICS[p.metric].short)), h('th', null, 'Score'))),
+      h('tbody', null,
+        result.ranked.map((x, i) => h('tr', { class: 'rk-row', onclick: () => go('c/' + x.ticker), style: { cursor: 'pointer' } },
+          h('td', null, String(i + 1)), h('th', { scope: 'row' }, nameOf(x.ticker), h('span', { class: 'muted small' }, ' ' + x.ticker)),
+          picks.map((p) => { const c = x.cells[p.metric]; return h('td', { title: c.basis + ` · percentile ${Math.round(c.score)}` }, h('div', null, fmtV(c.v)), h('div', { class: 'rk-bar' }, h('i', { style: { width: Math.max(3, c.score) + '%' } }))); }),
+          h('td', null, h('b', null, Math.round(x.score))))),
+        result.unranked.map((x) => h('tr', { class: 'rk-un' }, h('td', null, '–'), h('th', { scope: 'row' }, nameOf(x.ticker)),
+          h('td', { colspan: String(picks.length + 1), class: 'small muted' }, (rk.data[x.ticker] && (rk.data[x.ticker].f === undefined || rk.data[x.ticker].hist === undefined)) ? 'Loading…' : 'Not ranked: ' + (x.bank && x.missing.includes('FCF margin') ? 'free cash flow is not meaningful for a bank' + (x.missing.length > 1 ? '; no ' + x.missing.filter((m) => m !== 'FCF margin').join(', ').toLowerCase() + ' for this period' : '') : 'no ' + x.missing.join(', ').toLowerCase() + ' for this period')))))))
+      : empty('Loading the statements for every name…');
+    const tsrPick = picks.find((p) => p.metric === 'tsr'), consPick = picks.find((p) => p.metric === 'cons');
+    const notes = ['Each metric is scored by percentile among the names ranked (100 = best), and the score is the weighted average. Tap a row for the company; hover a figure for its exact period.'];
+    if (consPick) notes.push('Consensus EPS change is for the current fiscal year. Yahoo publishes 90 days of history; the pipeline stores a point every day, so longer periods appear as the archive grows.');
+    if (tsrPick) notes.push('TSR uses dividend-adjusted prices, annualised for a year or more. Statements: SEC filings (GAAP).');
+    return h('section', null,
+      h('div', { class: 'sec-head' }, h('h2', null, [icon('rank'), ' Stock ranker']),
+        seg([['book', 'Your book'], ['all', 'All coverage']], held.length >= 2 ? cfg.universe : 'all', (u) => setCfg({ universe: u, picks }), 'Universe')),
+      h('div', { class: 'card pad rk-card' },
+        h('div', { class: 'rk-picks' }, picks.map(pickRow),
+          addable.length ? h('select', { class: 'sel', 'aria-label': 'Add a metric', onchange: (e) => { if (!e.target.value) return; const m = e.target.value; const o = RK.periodOptions(m, data); setCfg({ universe: cfg.universe, picks: picks.concat([{ metric: m, period: (o.find((x) => ['3', '3y', '3m'].includes(x[0])) || o[o.length - 1] || ['ttm'])[0], weight: 1 }]) }); } },
+            h('option', { value: '' }, '+ Add a metric'), addable.map((m) => h('option', { value: m }, RK.METRICS[m].label))) : null),
+        table, note(notes.join(' '))));
+  }
+
   function book() {
     const pm = portfolioMove();
     const today = new Date();
@@ -289,7 +393,13 @@
     out.push(h('section', { class: 'hero' },
       h('div', null, eyebrow('Your book · ' + today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })),
         h('h1', { style: { marginTop: '8px' } }, pm.move == null ? 'Your book is set' : [pm.fresh ? 'Since you set it, your book is ' : 'Your book is ', h('span', { class: fmt.dir(pm.move) }, (pm.move >= 0 ? 'up ' : 'down ') + fmt.pct(Math.abs(pm.move), 2)), pm.fresh ? '' : ' today']),
-        bookUsd() ? h('p', { class: 'book-usd' }, h('b', null, usd(bookUsd())), ' book', pm.move != null ? [' · ', h('span', { class: fmt.dir(pm.move) }, (pm.move >= 0 ? '+' : '−') + usd(Math.abs(pm.move * bookUsd()))), pm.fresh ? ' since you set it' : ' today'] : null) : null,
+        (() => {
+          const bv = bookVal();
+          if (!bv.value) return null;
+          return h('p', { class: 'book-usd' }, h('b', null, usd(bv.value)), ' book value',
+            bv.day != null && Math.abs(bv.day) >= 1 ? [' · ', h('span', { class: fmt.dir(bv.day) }, (bv.day >= 0 ? '+' : '−') + usd(Math.abs(bv.day))), ' today'] : null,
+            Math.abs(bv.gain) >= 1 ? [' · ', h('span', { class: fmt.dir(bv.gain) }, (bv.gain >= 0 ? '+' : '−') + usd(Math.abs(bv.gain)) + ` (${fmt.spct(bv.gainPct, 1)})`), ' since you set it'] : null);
+        })(),
         pm.move == null ? h('p', { class: 'sub' }, `Tracking starts from your entry prices when the US market next trades, ${new Date(nextOpenMs(Date.now())).toLocaleString('en-GB', { weekday: 'short', hour: 'numeric', minute: '2-digit' })} your time.`) : null,
         pm.move == null ? null : h('p', { class: 'sub' }, [pm.best ? `${nameOf(pm.best.ticker)} leads at ${fmt.spct(pm.best.change, 1)}` : null, pm.worst && pm.worst !== pm.best ? `${nameOf(pm.worst.ticker)} lags at ${fmt.spct(pm.worst.change, 1)}` : null].filter(Boolean).join('. ') + (pm.best ? '.' : ''))),
       btn('Edit holdings', holdingsWin, 'small')));
@@ -298,6 +408,8 @@
     const held = L.cleanHoldings(state.holdings).filter((x) => x.weight > 0).sort((a, b) => b.weight - a.weight).map((x) => x.ticker).filter((t) => CORE.includes(t));
     out.push(h('section', null, h('div', { class: 'sec-head' }, h('h2', null, held.length ? 'Your holdings: the call' : 'The call'), h('a', { href: '#/coverage' }, 'All coverage')),
       h('div', { class: 'cos' }, (held.length ? held : CORE.slice(0, 3)).map((t) => coCard(t)))));
+
+    out.push(rankerSection(held));
 
     // this week
     const events = [];
@@ -452,20 +564,22 @@
   /* ---------- holdings, backup, help, feedback ---------- */
   const stackOf = (fn) => { const n = fn(); n.classList.add('stack'); return n; };
   function holdingsWin() {
-    win.open({ title: 'Holdings', sub: 'In dollars. Your daily move is weighted by them. Kept on this device.', build: () => stackOf(() => {
+    win.open({ title: 'Holdings', sub: 'What each position is worth now. Positions are held as shares bought at the price on the day you set them, so the book moves with the market. Typing a new amount resets that position at today\'s price.', build: () => stackOf(() => {
       const hs = L.cleanHoldings(state.holdings).sort((a, b) => b.weight - a.weight);
-      const setAmt = (t, v) => { state.holdings = state.holdings.map((y) => (y.ticker === t ? { ticker: y.ticker, weight: v } : y)); store.set('holdings_usd', true); save(); render(); };
+      // Typing a dollar amount sets the position to that value at today's price; it then moves with the market.
+      const setAmt = (t, v) => { const p = priceOf(t); state.holdings = state.holdings.map((y) => (y.ticker === t ? (p && p.price ? { ticker: t, weight: v, shares: v / p.price, cost: p.price, at: Date.now() } : { ticker: t, weight: v }) : y)); store.set('holdings_usd', true); save(); render(); };
       const rows = hs.map((x) => {
         const inp = h('input', { type: 'text', inputmode: 'numeric', class: 'amt', 'aria-label': 'Dollars in ' + x.ticker });
         inp.value = usd(x.weight);
         inp.addEventListener('change', () => { const w = Number(inp.value.replace(/[^0-9.]/g, '')); if (!isFinite(w) || w < 0) { inp.value = usd(x.weight); return; } setAmt(x.ticker, w); inp.value = usd(w); tot.textContent = usd(bookUsd()); });
-        return h('div', { class: 'li' }, h('span', { class: 'tickers', style: { width: '52px' } }, x.ticker), h('div', { class: 'li-main' }, nameOf(x.ticker)), inp, h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Remove ' + x.ticker, onclick: () => { state.holdings = state.holdings.filter((y) => y.ticker !== x.ticker); save(); win.refresh(); render(); } }, icon('close')));
+        const row = bookVal().rows.find((y) => y.ticker === x.ticker);
+        return h('div', { class: 'li' }, h('span', { class: 'tickers', style: { width: '52px' } }, x.ticker), h('div', { class: 'li-main' }, h('div', null, nameOf(x.ticker)), x.shares ? h('div', { class: 'li-sub' }, `${x.shares.toLocaleString('en-US', { maximumFractionDigits: 2 })} shares · bought at ${fmt.px(x.cost)}${row && Math.abs(row.gain) >= 1 ? ` · ${row.gain >= 0 ? '+' : '−'}${usd(Math.abs(row.gain))}` : ''}`) : null), inp, h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Remove ' + x.ticker, onclick: () => { state.holdings = state.holdings.filter((y) => y.ticker !== x.ticker); save(); win.refresh(); render(); } }, icon('close')));
       });
       const held = new Set(hs.map((x) => x.ticker));
       const sel = h('select', { 'aria-label': 'Add a stock' }, h('option', { value: '' }, 'Add a stock'), state.data.universe.filter((u) => !held.has(u.ticker)).map((u) => h('option', { value: u.ticker }, `${u.ticker} · ${u.name}`)));
-      sel.addEventListener('change', () => { if (!sel.value) return; state.holdings = state.holdings.concat([{ ticker: sel.value, weight: 10000 }]); store.set('holdings_usd', true); save(); win.refresh(); render(); });
+      sel.addEventListener('change', () => { if (!sel.value) return; const p = priceOf(sel.value); state.holdings = state.holdings.concat([p && p.price ? { ticker: sel.value, weight: 10000, shares: 10000 / p.price, cost: p.price, at: Date.now() } : { ticker: sel.value, weight: 10000 }]); store.set('holdings_usd', true); save(); win.refresh(); render(); });
       const tot = h('b', null, usd(bookUsd()));
-      return h('div', null, h('div', { class: 'row-actions', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, 'Total ', tot), btn('Start over', () => { win.close(); OB.book(); }, 'small ghost')),
+      return h('div', null, h('div', { class: 'row-actions', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, 'Value now ', tot), btn('Start over', () => { win.close(); OB.book(); }, 'small ghost')),
         h('div', { class: 'card list' }, rows.length ? rows : h('div', { class: 'li' }, 'No holdings.')), sel);
     }) });
   }
@@ -497,7 +611,7 @@
         ['Dispute anything', 'In Scenarios, every assumption has a Dispute button. The engine argues back, shows what your number does to the return, and remembers your view on this device.'],
         ['Peers are yours to set', 'In Valuation, switch peers on and off. The median and the premium update instantly.'],
         ['Install it', 'On iPhone: Share, then Add to Home Screen. On Android: menu, then Install app.']].map(([t, d]) => disclose(t, d)),
-      note('Your holdings, disputes and peer choices stay in this browser. Export a backup from Your view.'))) });
+      note('Your book is saved with your account, so it is the same on the web and in the desktop app. Notes, disputes and peer choices stay on this device; export a backup from Your view.'))) });
   }
   function sendFeedback() {
     const text = L.feedbackToText(state.feedback, { app: CFG.appName });
@@ -521,6 +635,7 @@
       app.replaceChildren(h('div', { class: 'page' }, state.error ? [h('h1', null, 'Could not load'), h('p', { class: 'muted' }, state.error), btn('Try again', () => init(), 'primary')] : h('p', { class: 'muted' }, 'Loading…')));
       return;
     }
+    syncShares();
     const y = window.scrollY;
     let content;
     if (r.page === 'company' && state.uniMap[r.t]) content = CO.page(r.t, r.mode);
@@ -555,12 +670,28 @@
   const REPORT = window.makeReport(CO, { state, nameOf, notesOf: (t) => CHAT.notesOf(t) });
   const OB = window.makeOnboard({ state, nameOf, go, render: () => render() });
   const CHAT = window.makeChat({ state, nameOf, CO, go, save, render: () => render(), onQuota: (q) => { llmQ = q; paintUsage(); } });
+  if (window.desktop && window.desktop.onMenu) window.desktop.onMenu((what) => { if (what === 'open-document') CHAT.openWithDocs(); });
+  /* Desktop app: when a new version has downloaded in the background, offer a one-click restart. */
+  if (window.desktop && window.desktop.updates) {
+    const offer = (info) => {
+      if (!info || document.querySelector('.upd-bar')) return;
+      document.body.append(h('div', { class: 'upd-bar', role: 'status' }, h('span', null, `Moat Monitor ${info.version} is ready.`),
+        btn('Restart to update', () => window.desktop.updates.install(), 'small primary'),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Later', onclick: (e) => e.currentTarget.parentNode.remove() }, icon('close'))));
+    };
+    window.desktop.updates.onReady(offer);
+    window.desktop.updates.status().then((s) => { if (s && s.ready) offer({ version: s.ready }); }).catch(() => {});
+  }
 
   async function init() {
-    if (!store.user()) { gate(); return; }
+    if (!store.account()) { gate(); return; }
+    // Re-check the session in the background; an expired or revoked one goes back to sign-in.
+    window.Auth.check().then((st) => { if (st === 'signed-out') location.reload(); });
     lastRoute = route();
+    const pulled = BOOK.pull();
     render();
     await loadData();
+    await pulled;
     render();
     if (state.data && OB.maybeStart()) return subscribe();
     const r = route();
@@ -573,7 +704,8 @@
     if (!quotaTimer) { CHAT.refreshQuota(); quotaTimer = setInterval(() => { if (document.visibilityState === 'visible') CHAT.refreshQuota(); }, 60000); }
     D.subscribe(state.data ? state.data.universe.map((u) => u.ticker) : CORE, () => { if (!win.depth() && !document.querySelector('.ob, .tour') && !document.querySelector('input:focus, select:focus, textarea:focus')) render(); });
   }
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  if (window.desktop) document.documentElement.classList.add('is-desktop');
+  else if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   init();
   window.__monitor = { state, CO, render, go, OB };
 })();

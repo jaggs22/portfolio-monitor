@@ -24,7 +24,22 @@ const ROUTES = [
   [/^\/api\/peers\/([A-Z.\-]+)$/, (m) => `peers/${m[1]}.json`, 1800],
   [/^\/api\/segments\/([A-Z.\-]+)$/, (m) => `segments/${m[1]}.json`, 3600],
   [/^\/api\/baserates$/, () => 'baserates.json', 86400],
+  [/^\/api\/consensus$/, () => 'consensus.json', 1800],
+  [/^\/api\/models$/, () => 'models/index.json', 900],
+  [/^\/api\/modeldata\/([A-Z.\-]+)$/, (m) => `models/${m[1]}.json`, 900],
 ];
+/* Binary downloads: the Excel model for one name. Served as an attachment so phones offer to open or save it. */
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+async function modelFile(env, t, f, cache, request) {
+  const file = `models/${t}.xlsx`;
+  const key = new Request(new URL(request.url).origin + '/__data/' + file);
+  return cached(cache, key, 900, async () => {
+    const r = await f(rawUrl(env, file), Object.assign({ cf: { cacheTtl: 900, cacheEverything: true } }, auth(env)));
+    if (r.status === 404) return json({ error: 'not published yet', file }, 404, 30);
+    if (!r.ok) return json({ error: 'upstream', status: r.status }, 502, 10);
+    return new Response(await r.arrayBuffer(), { status: 200, headers: Object.assign({ 'content-type': XLSX, 'content-disposition': `attachment; filename="${t} Moat Monitor model.xlsx"`, 'cache-control': 'public, max-age=900' }, SEC_HEADERS) });
+  });
+}
 
 const SEC_HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
 
@@ -397,11 +412,23 @@ export async function chat(request, env, f = fetch, cache = null) {
 }
 export const _chatTest = { reset: () => { cool.clear(); Object.keys(picks).forEach((k) => delete picks[k]); } };
 
+import { Accounts, makeAccounts, route as authRoute } from './accounts.js';
+export { Accounts };
+const memStore = new Map();
+const memAccounts = makeAccounts({ get: async (k) => memStore.get(k), put: async (k, v) => { memStore.set(k, structuredClone(v)); }, delete: async (k) => { memStore.delete(k); } });
+export const _authTest = { reset: () => memStore.clear() };
+
 export async function handle(request, env, ctx, f = fetch, cache = (typeof caches !== 'undefined' ? caches.default : null)) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith('/api/')) {
     if (!env.ASSETS) return new Response('not found', { status: 404 });
     return env.ASSETS.fetch(request);
+  }
+  if (url.pathname.startsWith('/api/auth/')) {
+    try {
+      if (env.ACCOUNTS) return await env.ACCOUNTS.get(env.ACCOUNTS.idFromName('global')).fetch(request);
+      return await authRoute(request, memAccounts);
+    } catch (e) { return json({ error: 'Accounts are unavailable right now.', detail: String(e && e.message || e) }, 503); }
   }
   if (url.pathname === '/api/chat/status') return await chatStatus(env);
   if (url.pathname === '/api/chat') {
@@ -413,6 +440,8 @@ export async function handle(request, env, ctx, f = fetch, cache = (typeof cache
   try {
     if (url.pathname === '/api/baseline') return await baseline(env, f, cache, request);
     if (url.pathname === '/api/live') return await live(url, f, cache, request);
+    const mm = url.pathname.match(/^\/api\/model\/([A-Z.\-]+)(?:\.xlsx)?$/);
+    if (mm) return TICKER.test(mm[1]) ? await modelFile(env, mm[1], f, cache, request) : json({ error: 'bad ticker' }, 400);
     for (const [re, file, ttl] of ROUTES) {
       const m = url.pathname.match(re);
       if (m) {

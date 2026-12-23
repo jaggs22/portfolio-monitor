@@ -230,8 +230,8 @@
  ],
  "base_period_end": "2026-09-30",
  "review": {
-  "as_of": "2026-11-16",
-  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026). Prices to the 13 November 2026 close; news reviewed to 16 November. Q4 and the 2027 outlook come in February; this review refreshes after the print.",
+  "as_of": "2026-12-23",
+  "basis": "Q3 2026 10-Q and release (quarter to 30 September 2026). Prices to the 22 December 2026 close; news reviewed to 23 December. Q4 and the 2027 outlook come in February; this review refreshes after the print.",
   "headline": "Towers grow slowly, data centers fast. At 17x AFFO with leverage repaired, the stock is fairly priced.",
   "model": "American Tower owns more than 100,000 communications sites worldwide and leases space on them to mobile carriers under long contracts with annual escalators. It also owns CoreSite data centers in the US.",
   "how_it_earns": [
@@ -333,6 +333,11 @@
    ]
   },
   "flags": [
+   {
+    "flag": "Since the last review (to 23 December)",
+    "evidence": "At a UBS conference on 8 December the CEO called 2026 a trough year: DISH customer losses cost about 400 basis points of growth and will not repeat, and growth in 2027 should be better, though no guidance was given. Kenneth Frank became board chair, and the board declared a $1.79 quarterly distribution (payable 1 February), up from $1.70 a year earlier.",
+    "severity": "info"
+   },
    {
     "flag": "Straight-line revenue declining",
     "evidence": "Non-cash straight-line revenue swung to -$24M from +$28M, lowering reported growth about 2 points this year.",
@@ -492,5 +497,55 @@
    "basis": "AFFO",
    "label": "Adjusted funds from operations per share, the REIT measure of distributable cash"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "narrow",
+   "why": "Tower sites that are hard to replicate, long contracts with escalators and multiple tenants per tower; carrier consolidation limits how far it can push.",
+   "sources": [
+    "Tower sites that are hard to replicate",
+    "Long contracts with escalators",
+    "Multiple tenants per tower",
+    "Interconnection ecosystems at CoreSite"
+   ]
+  },
+  "uncertainty": {
+   "level": "Medium",
+   "why": "Contracted revenue is steady, but carrier consolidation, rates and international churn matter for growth and for the cost of leverage."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "CoreSite and the India exit had mixed results; leverage is managed and the dividend is covered."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Leasing space on wireless towers to mobile carriers, site by site, in the US and abroad; data centres through CoreSite.",
+  "structure": "Three US tower owners (AMT, Crown Castle, SBA); a few carriers as customers.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Moving antennas off a tower means new permits and network redesign; carriers rarely leave a site."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Adding a tenant to an existing tower costs little, so the incumbent can always price below a new build."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Each local tower is a natural monopoly for its coverage area: efficient scale with high fixed costs."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "US tower ownership has been stable for over a decade."
+   },
+   "returns": {
+    "verdict": "moderate",
+    "why": "Returns on new tenants are high, but acquisition premiums pull group returns close to the cost of capital."
+   }
+  },
+  "verdict": "Local efficient scale with captive tenants, but buyers are few and powerful.",
+  "strategy": "Add tenants and amendments to existing towers rather than overpay for new ones; manage carrier concentration."
  }
 }
