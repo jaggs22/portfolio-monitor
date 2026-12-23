@@ -6,7 +6,7 @@
   "scripts": {
     "start": "electron .",
     "prepare-web": "node scripts/copy-web.js",
-    "dist:win": "npm run prepare-web && electron-builder --win nsis --x64",
+    "dist:win": "npm run prepare-web && electron-builder --win nsis --x64 --publish never",
     "dist:mac": "npm run prepare-web && electron-builder --mac dmg",
     "dist:linux": "npm run prepare-web && electron-builder --linux AppImage",
     "release:win": "npm run prepare-web && electron-builder --win nsis --x64 --publish always"
