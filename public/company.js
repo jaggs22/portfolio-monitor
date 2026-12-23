@@ -642,7 +642,7 @@
     const EXT = window.CompanyExt || [];
     let consensusDoc;
     const X = {
-      dat, loaded, us, nameOf, tile, line, big, block, benchOf, refresh: () => win.refresh(), research: (t) => research(t), open: (t, id) => openWin(t, id),
+      callOf: (t) => callOf(t, false), dat, loaded, us, nameOf, tile, line, big, block, benchOf, refresh: () => win.refresh(), research: (t) => research(t), open: (t, id) => openWin(t, id),
       consensus: () => {
         if (consensusDoc === undefined) { consensusDoc = null; D.get('consensus').then((r) => { consensusDoc = r.data; rerender(); }); }
         return consensusDoc;

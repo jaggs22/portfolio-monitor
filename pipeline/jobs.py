@@ -355,6 +355,21 @@ def job_segments(sec_http, out, tickers=None, now=None, ciks=None):
             continue
         res, errs = S.fetch_segments(sec_http, ciks[sym], subs)
         errors.extend(f"{sym} {x}" for x in errs)
+        # a company reorganised under a new CIK has no annual report there yet: take the last one from its predecessor
+        pre = config.PREDECESSOR_CIKS.get(sym)
+        if pre and pre != ciks[sym] and not res["annual"]:
+            try:
+                res2, errs2 = S.fetch_segments(sec_http, pre, sec_http.json(sec.SUBMISSIONS.format(cik=pre)))
+                if res2["annual"]:
+                    res["annual"] = res2["annual"]
+                    res.setdefault("inventory", {})["annual"] = (res2.get("inventory") or {}).get("annual")
+                    res["filings"]["annual"] = res2["filings"].get("annual")
+                errors.extend(f"{sym} predecessor {x}" for x in errs2)
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"{sym} predecessor segments: {e}")
+        if not (res["quarterly"] or res["annual"]):
+            inv = res.get("inventory") or {}
+            errors.append(f"{sym} segments: no revenue breakdown found; axes tagged: " + json.dumps({k: list((v or {}).keys())[:12] if isinstance(v, dict) else v for k, v in inv.items()})[:600])
         if res["quarterly"] or res["annual"]:
             write_json(Path(out) / "segments" / f"{sym}.json", dict(ticker=sym, asof=iso(now), source="SEC EDGAR XBRL instance (dimensional facts)", **res))
             done += 1

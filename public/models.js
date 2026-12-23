@@ -54,9 +54,12 @@
     const m = X.dat(t, 'modeldata');
     if (!m) return X.tile('model', 'sheet', 'Financial model', [X.line(X.loaded(t, 'modeldata') ? 'Model not built for this name yet.' : 'Loading…')]);
     const v = m.valuation || {}, vps = v['Value per share (USD)'], up = v['Upside / (downside)'];
+    const needs = m.needs_input && m.needs_input.length, c = X.callOf && X.callOf(t);
+    // Lead with the call (the 12-month target this model produces), so the tile and the page never show different numbers.
+    const dcfCall = c && (c.method === 'dcf' || c.method === 'rdcf');
     return X.tile('model', 'sheet', 'Financial model',
-      [X.big(m.needs_input && m.needs_input.length ? 'Needs input' : fmt.px(vps), m.needs_input && m.needs_input.length ? null : 'model value per share'),
-        X.line(m.needs_input && m.needs_input.length ? 'A line is missing from the filings data; the workbook says which.' : `${fmt.spct(up, 1)} vs price · ${m.method}`)],
+      [X.big(needs ? 'Needs input' : dcfCall ? fmt.px(c.pt) : fmt.px(vps), needs ? null : dcfCall ? `12-month target · ${c.rating}` : 'model value per share'),
+        X.line(needs ? 'A line is missing from the filings data; the workbook says which.' : dcfCall ? `Value today ${fmt.px(c.intrinsic != null ? c.intrinsic : vps)}, grown a year at the ${fmt.pct(c.hurdle, 1)} cost of equity, less the dividend · ${fmt.spct(c.upside, 1)} vs price` : `${fmt.spct(up, 1)} vs price · ${m.method}`)],
       ['Excel, 13 sheets', '·', `${m.periods.filter((_, i) => m.actual[i]).length}y history + ${m.periods.filter((_, i) => !m.actual[i]).length}y forecast`]);
   }
 
@@ -99,9 +102,13 @@
         btn([icon('download'), 'Download Excel model'], () => downloadModel(t), 'primary')),
       needs.length ? h('div', { class: 'callout warn' }, h('b', null, 'Needs input before the valuation is usable. '), needs.join(' ')) : null,
       h('div', { class: 'stats boxed' },
-        stat('Model value', needs.length ? '–' : fmt.px(v['Value per share (USD)']), m.method),
-        stat('Share price', fmt.px(v['Share price (USD)'])),
-        stat('Upside', needs.length ? '–' : fmt.spct(v['Upside / (downside)'], 1)),
+        ...(X.callOf && X.callOf(t) && /dcf/.test(X.callOf(t).method) ? (() => { const c = X.callOf(t); return [
+          stat('12-month target', needs.length ? '–' : fmt.px(c.pt), `${c.rating} · the call`),
+          stat('Value today', needs.length ? '–' : fmt.px(c.intrinsic != null ? c.intrinsic : v['Value per share (USD)']), m.method),
+          stat('Upside to target', needs.length ? '–' : fmt.spct(c.upside, 1), `share price ${fmt.px(c.price || v['Share price (USD)'])}`)]; })() : [
+          stat('Model value', needs.length ? '–' : fmt.px(v['Value per share (USD)']), m.method),
+          stat('Share price', fmt.px(v['Share price (USD)'])),
+          stat('Upside', needs.length ? '–' : fmt.spct(v['Upside / (downside)'], 1))]),
         stat(bank ? 'Cost of equity' : 'WACC', fmt.pct(rate, 1), `risk-free ${fmt.pct(inp['Risk-free rate (US 10-year Treasury)'], 2)}`),
         stat('Moat and fade', `${inp['Economic moat'] || '–'} · ${num(st.n) !== null ? yrs(st.n) : '–'}`, 'excess returns after year 10'),
         bank ? stat('Price / tangible book', fmt.mult(v['Implied price / tangible book'])) : stat('Value beyond year 10', fmt.pct(st.tvshare, 0), 'share of enterprise value'),

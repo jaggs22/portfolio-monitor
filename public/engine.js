@@ -337,7 +337,7 @@
     }
     const p = base.p;
     return { pt: base.value, upside: base.value / price - 1, totalReturn: base.ret, divYield: p[1].dps / price,
-      hurdle: hr, spread, rating, capped, method: methodOf(research), pe0, targetPE: base.value / base.eps1, eps1: base.eps1, bull, bear, base, path: p };
+      hurdle: hr, spread, rating, capped, method: methodOf(research), intrinsic: base.intrinsic, price, pe0, targetPE: base.value / base.eps1, eps1: base.eps1, bull, bear, base, path: p };
   }
 
   /* ---------------- valuation methods ----------------

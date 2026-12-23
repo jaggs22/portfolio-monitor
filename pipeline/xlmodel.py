@@ -15,6 +15,7 @@ yellow fill = key forecast driver you can overwrite; orange fill = figure not ta
 Formulas only use functions Excel 2007 and LibreOffice both evaluate, so the file recalculates anywhere."""
 import datetime as dt
 import math
+import re
 
 from openpyxl import Workbook
 from openpyxl.comments import Comment
@@ -931,7 +932,8 @@ def build(ticker, d):
     summary["gw_cells"] = _greenwald(GWS, name, ticker, IS, CF, BS, RT, A, a_row, I, nh, bank, ebit_mode, res, summary["val_out"])
 
     # ------------------------------------------------ Segments, consensus, research, sources, cover
-    summary["seg_refs"] = _segments(SEG, name, ticker, d.get("seg") or {}, IS, A, a_row, nh)
+    rev_by_end = {str(e)[:10]: _num(v) for e, v in zip(ends, H("revenue"))}
+    summary["seg_refs"] = _segments(SEG, name, ticker, d.get("seg") or {}, IS, A, a_row, nh, rev_by_end)
     _consensus(CONS, name, ticker, d.get("consensus") or {}, cons, IS, nh, fc_labels, I, peer)
     _research(RES, name, ticker, res)
     _sources(SRC, name, ticker, fund, hist, prov, ends, d, rows, flag)
@@ -1214,7 +1216,7 @@ def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, ba
         if ep:
             kvv("pex", f"Cross-check: research exit P/E x model {fc_labels[2]}E EPS, discounted", f"=Inputs!{I['r_pe']}*{IS.ref('eps_diluted', nh + 2)}/(1+Inputs!{I['coe']})^{vc(2)}{V['t']}",
                 F_PS, src="Research base-case exit multiple on the model's GAAP EPS, discounted at the cost of equity (research uses adjusted EPS, so this reads low if adjusted > GAAP)")
-        summary = {"method": "DCF, three-stage moat fade (unlevered FCF, WACC)" if ebit_mode else "DCF (free cash flow to equity, cost of equity)",
+        summary = {"method": ("DCF, three-stage moat fade (company-adjusted earnings, WACC)" if adjusted else "DCF, three-stage moat fade (unlevered FCF, WACC)") if ebit_mode else "DCF (free cash flow to equity, cost of equity)",
                    "value_cell": f"Valuation!{out['vps']}", "upside_cell": f"Valuation!{out['up']}"}
         sens_rate_label = "WACC" if ebit_mode else "Cost of equity"
         sens = "wacc" if ebit_mode else "coe"
@@ -1542,7 +1544,38 @@ def _greenwald(ws, name, ticker, IS, CF, BS, RT, A, a_row, I, nh, bank, ebit_mod
                   "Figures from the other sheets of this workbook.").font = Font(name=FONT, size=8, italic=True, color=GREY)
     return {k: f"Greenwald!{v}" for k, v in G.items()}
 
-def _segments(ws, name, ticker, seg, IS, A, a_row, nh):
+_AGG = re.compile(r"^(total|consolidated|all other segments combined)\b|\btotal\b|^outside us$|^international$|^product$|^products$|^service$|^services$|^service other$|^property$|^property revenue$|^non us$", re.I)
+
+
+def partition_rows(rows, total, tol=0.02):
+    """The set of reported lines that splits revenue without overlap: a filing often tags a subtotal and its parts
+    together (Property and its regions; Product and Xbox; Outside US and Europe). Picks the subset that sums to total
+    revenue within tol, preferring the finest split. Returns [] when no subset adds up."""
+    import itertools
+    xs = [x for x in rows if (_num(x.get("revenue")) or 0) > 0]
+    xs = sorted(xs, key=lambda x: -x["revenue"])[:14]
+    if not total or len(xs) < 2:
+        return []
+    best = None
+    n = len(xs)
+    for mask in range(1, 1 << n):
+        if bin(mask).count("1") < 2:
+            continue
+        sub = [xs[i] for i in range(n) if mask >> i & 1]
+        err = abs(sum(x["revenue"] for x in sub) - total) / total
+        if err > tol:
+            continue
+        aggs = sum(1 for x in sub if _AGG.search(str(x.get("name") or "")))
+        key = (aggs == 0, len(sub), -err)
+        if best is None or key > best[0]:
+            best = (key, sub)
+    if not best:
+        return []
+    keep = {id(x) for x in best[1]}
+    return [x for x in rows if id(x) in keep]
+
+
+def _segments(ws, name, ticker, seg, IS, A, a_row, nh, rev_by_end=None):
     """Revenue by segment (and product and geography), reported and forecast, with the reason for each line's path.
     Returns cell references for the app (extract)."""
     ws.column_dimensions["A"].width = 40
@@ -1553,7 +1586,7 @@ def _segments(ws, name, ticker, seg, IS, A, a_row, nh):
     ws["A1"].font = Font(name=FONT, size=14, bold=True, color=NAVY)
     ws["A2"] = ("Reported: as tagged in the latest annual SEC filing. Forecast: each line starts from its latest year-on-year growth, and its gap "
                 "to group growth halves every year. Where the lines add up to group revenue (within 3%), they are scaled each year so they sum exactly "
-                "to the group revenue that drives the valuation; where they overlap (a subtotal and its parts), they are shown unscaled. "
+                "to the group revenue that drives the valuation. Where a filing tags a subtotal and its parts together, only the lines that split revenue without overlap are used. "
                 "Group revenue itself comes from the research drivers (Assumptions).")
     ws["A2"].font = Font(name=FONT, size=9, italic=True, color=GREY)
     ws["A2"].alignment = Alignment(wrap_text=True, vertical="top")
@@ -1567,6 +1600,7 @@ def _segments(ws, name, ticker, seg, IS, A, a_row, nh):
         return refs
     order = {"segment": 0, "product": 1, "geography": 2}
     groups = sorted(groups, key=lambda g: order.get(g.get("kind"), 9))
+    skipped = []
     r = 4
     for g in groups:
         rows = [x for x in (g.get("rows") or []) if _num(x.get("revenue")) is not None]
@@ -1574,8 +1608,15 @@ def _segments(ws, name, ticker, seg, IS, A, a_row, nh):
             continue
         per = g.get("period") or {}
         tot = _num(g.get("total_revenue"))
+        if not tot and rev_by_end:  # the filing tagged no total for this axis: use reported revenue for the same year
+            end = str(per.get("end") or "")[:10]
+            tot = rev_by_end.get(end) or next((v for e, v in rev_by_end.items() if v and end and abs((dt.date.fromisoformat(e) - dt.date.fromisoformat(end)).days) <= 7), None)
+        rows = partition_rows(rows, tot)
+        if len(rows) < 2:
+            skipped.append(f"{g.get('axis')} ({g.get('kind')}): the tagged lines do not split revenue cleanly, so this breakdown is not forecast")
+            continue
         ssum = sum(_num(x.get("revenue")) or 0 for x in rows)
-        scaled = bool(tot) and abs(ssum - tot) / tot < 0.03
+        scaled = True
         group_yoy = None
         prior_sum = sum(_num(x.get("revenue_prior")) or 0 for x in rows)
         if prior_sum:
@@ -1646,8 +1687,12 @@ def _segments(ws, name, ticker, seg, IS, A, a_row, nh):
         for col in [3] + [8 + k for k in range(N_FC)]:
             c = ws.cell(rg + 1, col, f"={L(col)}{rg}-SUM({L(col)}{r0}:{L(col)}{r0 + n - 1})"); c.number_format = F_MM; c.font = Font(name=FONT, size=9, italic=True)
         refs.append({"axis": g.get("axis"), "kind": g.get("kind"), "period_end": per.get("end"), "scaled": scaled, "rows": grp_refs,
-                     "group": [f"Segments!{L(8 + k)}{rg}" for k in range(N_FC)], "labels": [f"{IS.fc_labels[k]}E" for k in range(N_FC)]})
+                     "group": [f"Segments!{L(8 + k)}{rg}" for k in range(N_FC)], "labels": [f"{IS.fc_labels[k]}E" for k in range(N_FC)],
+                     "check": [f"Segments!{L(col)}{rg + 1}" for col in [3] + [8 + k for k in range(N_FC)]]})
         r = rh0 + n + 2
+    for msg in skipped:
+        ws.cell(r, 1, "Not shown: " + msg).font = Font(name=FONT, size=9, italic=True, color=GREY)
+        r += 1
     return refs
 
 
@@ -1961,7 +2006,7 @@ def extract(path, summary):
         return round(v, 10) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
     out["greenwald"] = {k: cellval(v) for k, v in (summary.get("gw_cells") or {}).items()}
     out["segments"] = [{"axis": g["axis"], "kind": g["kind"], "period_end": g["period_end"], "scaled": g["scaled"], "labels": g["labels"],
-                        "group": [cellval(x) for x in g["group"]],
+                        "group": [cellval(x) for x in g["group"]], "check": [cellval(x) for x in g.get("check") or []],
                         "rows": [{"name": x["name"], "latest": cellval(x["latest"]), "growth": cellval(x["growth"]), "share": cellval(x["share"]),
                                   "margin": cellval(x["margin"]) if x.get("margin") else None, "fc": [cellval(y) for y in x["fc"]], "why": x["why"]} for x in g["rows"]]}
                        for g in (summary.get("seg_refs") or [])]
