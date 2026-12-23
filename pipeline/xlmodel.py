@@ -345,6 +345,34 @@ def kv(ws, r, label, value, fmt=None, src="", color=BLUE, key=False, bold=False,
     return f"${L(col)}${r}"
 
 
+FADE_DEFAULT = {"wide": 15, "narrow": 10, "none": 1}
+MAX_FADE = 20
+UNC_LEVELS = ("Low", "Medium", "High", "Very high", "Extreme")
+MOS_FORMULA = 'IF({c}="Low",0.2,IF({c}="Medium",0.3,IF({c}="High",0.4,IF({c}="Very high",0.5,0.75))))'
+PREM_FORMULA = 'IF({c}="Low",0.25,IF({c}="Medium",0.35,IF({c}="High",0.55,IF({c}="Very high",0.75,1.25))))'
+
+
+def ratings_of(res):
+    """Moat width, fade length, uncertainty and capital allocation from the research file, with defaults."""
+    rt = res.get("ratings") or {}
+    moat = (rt.get("moat") or {}).get("width") if isinstance(rt.get("moat"), dict) else rt.get("moat")
+    if moat not in FADE_DEFAULT:
+        n = ((res.get("review") or {}).get("moat") or {}).get("rating") or (res.get("moat") or {}).get("rating")
+        moat = "wide" if (n or 0) >= 5 else "narrow" if (n or 0) >= 3 else "none"
+        msrc = f"Not rated in the research file: inferred from the {n}/5 moat score"
+    else:
+        m = rt.get("moat") if isinstance(rt.get("moat"), dict) else {}
+        msrc = "Research file: " + (m.get("why") or "")
+    fade = (rt.get("moat") or {}).get("fade_years") if isinstance(rt.get("moat"), dict) else None
+    fade = int(fade) if isinstance(fade, (int, float)) else FADE_DEFAULT[moat]
+    u = rt.get("uncertainty") or {}
+    unc = u.get("level") if u.get("level") in UNC_LEVELS else "Medium"
+    ca = rt.get("capital_allocation") or {}
+    return {"moat": moat, "moat_src": msrc[:900], "fade_years": max(0, min(MAX_FADE, fade)),
+            "uncertainty": unc, "uncertainty_src": ("Research file: " + (u.get("why") or "")) if u else "Not rated in the research file: Medium assumed",
+            "capital_allocation": ca.get("level") or "Not rated", "capital_allocation_src": ("Research file: " + (ca.get("why") or ""))[:900] if ca else ""}
+
+
 # ---------------------------------------------------------------- the model
 def build(ticker, d):
     """d: {fund, seg, peer, research, quote, rates, consensus, asof, name}. Returns (Workbook, summary dict)."""
@@ -383,6 +411,7 @@ def build(ticker, d):
     BS = Sheet(wb, "Balance Sheet", nh, ends, fc_labels)
     RT = Sheet(wb, "Ratios", nh, ends, fc_labels)
     VAL = wb.create_sheet("Valuation")
+    GWS = wb.create_sheet("Greenwald")
     SEG = wb.create_sheet("Segments")
     CONS = wb.create_sheet("Consensus")
     RES = wb.create_sheet("Research")
@@ -463,11 +492,27 @@ def build(ticker, d):
     I["wacc"] = kv(ws, r, "WACC", None, F_PCT, "Equity weight x cost of equity + debt weight x after-tax cost of debt", BLACK, bold=True); r_wacc = r; r += 1
     I["g"] = kv(ws, r, "Terminal growth", ((res.get("valuation") or {}).get("dcf") or {}).get("terminal_g", 3) / 100, F_PCT,
                 "3% unless the research file sets one: the engine's reverse-DCF default, below long-run nominal GDP", key=True); r += 1
-    I["ronic"] = kv(ws, r, "Return on new invested capital after year 10 (RONIC)", None, F_PCT,
-                    "Value-driver terminal value (Koller, Goedhart and Wessels, Valuation, McKinsey): default is the company's own three-year average ROIC, bounded between the WACC and 40%. Set it to the WACC to assume growth beyond year 10 creates no value", BLACK, key=True); r_ronic = r; r += 1
+    I["ronic"] = kv(ws, r, "Return on new invested capital at the start of the fade (RONIC)", None, F_PCT,
+                    "Default: the company's own three-year average ROIC, bounded between the WACC and 40%. It falls in a straight line to the WACC over the "
+                    "Stage II fade (below); after that new investment earns only its cost, so growth adds no value (Koller, Goedhart and Wessels, Valuation)", BLACK, key=True); r_ronic = r; r += 1
     I["anchor"] = kv(ws, r, "Long-run growth anchor for the revenue fade", 0.04, F_PCT, "Long-run nominal US GDP growth (pipeline/models.py GDP_ANCHOR)", key=True); r += 1
     I["decay"] = kv(ws, r, "Share of the growth gap that survives each year", 0.75, F_PCT, "pipeline/models.py DECAY: growth beyond year 3 fades toward the anchor", key=True); r += 1
     I["mid"] = kv(ws, r, "Mid-year discounting (1 = on, 0 = year end)", 1, "0", "Cash flows arrive through the year", key=True); r += 1
+
+    rt = ratings_of(res)
+    sec_head("Moat, fade and margin of safety (research file; method: moat sets how long excess returns last)")
+    I["moat"] = kv(ws, r, "Economic moat", rt["moat"].capitalize(), None, rt["moat_src"]); r += 1
+    I["fade"] = kv(ws, r, "Stage II fade length (years after year 10)", rt["fade_years"], "0",
+                   "Years over which the return on new capital falls to the WACC. Default by moat: wide 15, narrow 10, none 1 (research file can override). "
+                   "Wide-moat firms earn excess returns for longer; set 0 to assume none after year 10", key=True); r += 1
+    I["g2"] = kv(ws, r, "Stage II growth in NOPAT a year", None, F_PCT,
+                 "Default: the model's year-10 revenue growth, bounded between terminal growth and 8%", BLACK, key=True); r_g2 = r; r += 1
+    I["unc"] = kv(ws, r, "Uncertainty", rt["uncertainty"], None, rt["uncertainty_src"]); r += 1
+    I["mos"] = kv(ws, r, "Margin of safety required below model value", f"={MOS_FORMULA.format(c=I['unc'])}", F_PCT,
+                  "Low 20%, Medium 30%, High 40%, Very high 50%, Extreme 75%: the wider the range of outcomes, the bigger the discount needed", BLACK); r += 1
+    I["prem"] = kv(ws, r, "Premium above model value that looks stretched", f"={PREM_FORMULA.format(c=I['unc'])}", F_PCT,
+                   "Low 25%, Medium 35%, High 55%, Very high 75%, Extreme 125%", BLACK); r += 1
+    I["capal"] = kv(ws, r, "Capital allocation", rt["capital_allocation"], None, rt["capital_allocation_src"]); r += 1
 
     peer = d.get("peer") or {}
     cons = peer.get("consensus") or {}
@@ -659,7 +704,7 @@ def build(ticker, d):
     if ebit_mode:
         CF.section("Unlevered free cash flow (for the DCF)")
         CF.line("nopat", "EBIT x (1 - tax rate)", "$m", None, lambda i: f"={IS.ref('op_income', i)}*(1-{ar('tax', i)})",
-                hist_formula=lambda i: f"=IFERROR({IS.ref('op_income', i)}*(1-MIN(MAX({IS.ref('tax_rate', i)},0),0.5)),\"\")", src="Net operating profit after tax")
+                hist_formula=lambda i: f"=IF(ISNUMBER({IS.ref('op_income', i)}),IFERROR({IS.ref('op_income', i)}*(1-MIN(MAX({IS.ref('tax_rate', i)},0),0.5)),\"\"),\"\")", src="Net operating profit after tax")
         CF.line("u_da", "+ Depreciation and amortisation", "$m", None, lambda i: f"={IS.ref('da', i)}", hist_formula=lambda i: f"=IF(ISNUMBER({IS.ref('da', i)}),{IS.ref('da', i)},\"\")", link_fc=True, link_hist=True)
         CF.line("u_capex", "- Capital expenditure", "$m", None, lambda i: f"=-{RC('capex', i)}", hist_formula=lambda i: f"=IF(ISNUMBER({RC('capex', i)}),-{RC('capex', i)},\"\")")
         CF.line("u_nwc", "- Increase in working capital", "$m", None, lambda i: f"=-({BS.ref('nwc', i)}-{BS.ref('nwc', i - 1)})",
@@ -785,6 +830,7 @@ def build(ticker, d):
     ws[I["kd"].replace("$", "")] = f"=MIN(MAX({I['kd_raw']},{I['rf']}),{I['rf']}+0.04)"
     ws[I["tax_wacc"].replace("$", "")] = f"=Assumptions!{A.col(nh)}{a_row['tax']}"
     ws[I["wacc"].replace("$", "")] = f"={I['we']}*{I['coe']}+(1-{I['we']})*{I['kd']}*(1-{I['tax_wacc']})"
+    ws[I["g2"].replace("$", "")] = f"=MIN(MAX(Assumptions!{A.col(nh + N_FC - 1)}{a_row['g']},{I['g']}),0.08)"
     for k in ("kd_raw", "kd", "wacc"):
         ws[I[k].replace("$", "")].font = Font(name=FONT, size=10, color=GREEN if k == "kd_raw" else BLACK, bold=k == "wacc")
     ws[I["tax_wacc"].replace("$", "")].font = Font(name=FONT, size=10, color=GREEN)
@@ -817,6 +863,12 @@ def build(ticker, d):
         RT.line("roic", "Return on invested capital (NOPAT / average debt + equity - cash)", "%", None,
                 lambda i: f"=IFERROR({CF.ref('nopat', i)}/AVERAGE({ic(i)},{ic(i - 1)}),0)", fmt=F_PCT,
                 hist_formula=lambda i: f"=IFERROR({CF.ref('nopat', i)}/" + (f"AVERAGE({ic(i)},{ic(i - 1)})" if i else ic(i)) + ",\"\")", bold=True)
+        ict = lambda i: f"({ic(i)}-{nref(BS, 'goodwill', i)}-{nref(BS, 'intangibles', i)})"  # noqa: E731
+        avt = lambda i: f"AVERAGE({ict(i)},{ict(i - 1)})" if i else ict(i)  # noqa: E731
+        RT.line("roic_t", "Return on tangible invested capital (excluding goodwill and intangibles)", "%", None,
+                lambda i: f"=IFERROR(IF({avt(i)}>0,{CF.ref('nopat', i)}/{avt(i)},0),0)", fmt=F_PCT,
+                hist_formula=lambda i: f"=IFERROR(IF({avt(i)}>0,{CF.ref('nopat', i)}/{avt(i)},\"n/m\"),\"\")",
+                src="What the operating assets earn, before the premiums paid in acquisitions: the measure Greenwald's barrier test needs. n/m when tangible capital is negative")
     if "total_assets" in BS.rows:
         RT.section("DuPont: ROE = net margin x asset turnover x equity multiplier")
         RT.line("dp_nm", "Net margin", "%", None, lambda i: f"={IS.ref('net_m', i)}", fmt=F_PCT, hist_formula=lambda i: f"={IS.ref('net_m', i)}", link_hist=True, link_fc=True)
@@ -852,6 +904,7 @@ def build(ticker, d):
         inputs[I["ronic"].replace("$", "")] = f"={I['coe']}"
     # ------------------------------------------------ Valuation
     summary = _valuation(VAL, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, bank, ebit_mode, method, res)
+    summary["gw_cells"] = _greenwald(GWS, name, ticker, IS, CF, BS, RT, A, a_row, I, nh, bank, ebit_mode, res, summary["val_out"])
 
     # ------------------------------------------------ Segments, consensus, research, sources, cover
     _segments(SEG, name, ticker, d.get("seg") or {}, IS, A, a_row, nh)
@@ -861,7 +914,7 @@ def build(ticker, d):
     _cover(cover, name, ticker, model_date, asof, fund, res, method, bank, ebit_mode, summary, gaps, hist, nh, ends, fc_labels, I, q)
     wb.active = 0
     for ws in wb.worksheets:
-        ws.sheet_properties.tabColor = {"Cover": NAVY, "Inputs": "4472C4", "Assumptions": "FFC000", "Valuation": "70AD47"}.get(ws.title, "BFC5D2")
+        ws.sheet_properties.tabColor = {"Cover": NAVY, "Inputs": "4472C4", "Assumptions": "FFC000", "Valuation": "70AD47", "Greenwald": "70AD47"}.get(ws.title, "BFC5D2")
         if ws.title in ("Income Statement", "Cash Flow", "Balance Sheet", "Ratios", "Assumptions"):
             ws.freeze_panes = "C6"
     if needs:
@@ -947,6 +1000,48 @@ def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, ba
                     else f"=MAX(0,{vc(k)}{V['yf']}-IF(Inputs!{I['mid']}=1,0.5,0))"), F_NUM2,
          src="Middle of each year's cash-flow period when mid-year discounting is on, else its end")
     summary = {}
+    last = vc(N_FC - 1)
+    out = {}
+
+    def kvv(key, label, f, fmt=F_MM, bold=False, src=""):
+        nonlocal r
+        out[key] = f"$B${r}"
+        kv(ws, r, label, f, fmt, src, BLACK, bold=bold)
+        r += 1
+
+    def head(t):
+        nonlocal r
+        ws.cell(r, 1, t).font = Font(name=FONT, size=10, bold=True, color=NAVY)
+        for cc in range(1, 3 + N_FC):
+            ws.cell(r, cc).fill = SUB
+        r += 1
+
+    def fade_table(cols, cell_f, src):
+        """Twenty-row Stage II table; cols: list of (header, fmt); cell_f(name, row, j_ref) -> formula. Returns (first, last) rows."""
+        nonlocal r
+        for j, (hname, _) in enumerate(cols):
+            c = ws.cell(r, 2 + j, hname)
+            c.font = Font(name=FONT, size=8, bold=True, color=WHITE)
+            c.fill = HEAD
+            c.alignment = Alignment(horizontal="right", wrap_text=True)
+        ws.cell(r, 1, "Stage II year (fade year j)").font = Font(name=FONT, size=8, bold=True, color=WHITE)
+        ws.cell(r, 1).fill = HEAD
+        ws.row_dimensions[r].height = 26
+        ws.cell(r, src_c, src).font = Font(name=FONT, size=8, color=GREY)
+        r += 1
+        r0 = r
+        for j in range(1, MAX_FADE + 1):
+            ws.cell(r, 1, f"Year {N_FC + j}").font = Font(name=FONT, size=9, color=GREY)
+            jr = f"$B{r}"
+            for k, (hname, fmt) in enumerate(cols):
+                v = j if k == 0 else cell_f(k, r, jr)
+                c = ws.cell(r, 2 + k, v)
+                c.number_format = fmt
+                c.font = Font(name=FONT, size=9)
+                c.alignment = Alignment(horizontal="right")
+            r += 1
+        return r0, r - 1
+
     if bank:
         rate = f"Inputs!{I['coe']}"
         vrow("tbv0", "Opening tangible common equity", lambda k: f"=Inputs!{I['q_tbv']}" if k == 0 else f"={BS.ref('tang_eq', nh + k - 1)}-Inputs!{I['pref']}", color=GREEN,
@@ -957,22 +1052,30 @@ def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, ba
         vrow("df", "Discount factor", lambda k: f"=1/(1+{rate})^{vc(k)}{V['t']}", '0.0000')
         vrow("pv", "Present value", lambda k: f"={vc(k)}{V['ri']}*{vc(k)}{V['w']}*{vc(k)}{V['df']}")
         r += 1
-        last = vc(N_FC - 1)
-        out = {}
-
-        def kvv(key, label, f, fmt=F_MM, bold=False, src=""):
-            nonlocal r
-            out[key] = f"$B${r}"
-            kv(ws, r, label, f, fmt, src, BLACK, bold=bold)
-            r += 1
-        kvv("sum", "Sum of present values", f"=SUM({vc(0)}{V['pv']}:{last}{V['pv']})")
-        kvv("tv", "Terminal value of residual income", f"={last}{V['ri']}*(1+Inputs!{I['g']})/({rate}-Inputs!{I['g']})", src=f"Year-{N_FC} residual income grown at terminal growth, capitalised at cost of equity less growth")
-        kvv("pvtv", "Present value of terminal value", f"={out['tv']}/(1+{rate})^{last}{V['yf']}")
-        kvv("eq", "Equity value", f"=Inputs!{I['q_tbv']}+{out['sum']}+{out['pvtv']}", bold=True, src="Tangible common equity + present value of residual income")
+        head("Stage I: explicit forecast, years 1-10")
+        kvv("sum", f"Present value of residual income, years 1-{N_FC}", f"=SUM({vc(0)}{V['pv']}:{last}{V['pv']})")
+        r += 1
+        head("Stage II: the return on tangible equity fades to the cost of equity")
+        kvv("n", "Fade length used (years)", f"=MIN(MAX(ROUND(Inputs!{I['fade']},0),0),{MAX_FADE})", "0", src="From Inputs (set by the moat rating), capped at 20")
+        kvv("g2", "Growth in residual income before the fade", f"=Inputs!{I['g']}", F_PCT, src="Terminal growth (Inputs)")
+        n_, g2_ = out["n"], out["g2"]
+        f0, f1 = fade_table([("j", "0"), ("Residual income", F_MM), ("Discount period", F_NUM2), ("Discount factor", "0.0000"), ("Present value", F_MM)],
+                            lambda k, rr, jr: {1: f"=IF({jr}<={n_},{last}{V['ri']}*(1+{g2_})^{jr}*(1-{jr}/MAX({n_},1)),0)",
+                                               2: f"={last}{V['yf']}+{jr}-IF(Inputs!{I['mid']}=1,0.5,0)",
+                                               3: f"=1/(1+{rate})^D{rr}",
+                                               4: f"=C{rr}*E{rr}"}[k],
+                            "Year-10 residual income grown at terminal growth, cut in a straight line to zero by the end of the fade: competition and regulation compete the excess return away")
+        kvv("sum2", "Present value of Stage II residual income", f"=SUM(F{f0}:F{f1})", bold=True)
+        r += 1
+        head("Stage III: no excess return after the fade, so nothing is added")
+        kvv("eq", "Equity value", f"=Inputs!{I['q_tbv']}+{out['sum']}+{out['sum2']}", bold=True, src="Tangible common equity + present value of residual income in Stages I and II")
         kvv("vps", "Value per share (USD)", f"={out['eq']}/Inputs!{I['shares']}", F_PS, bold=True)
         kvv("price", "Share price (USD)", f"=Inputs!{I['price']}", F_PS)
         kvv("up", "Upside / (downside)", f"=IFERROR({out['vps']}/{out['price']}-1,0)", F_PCT, bold=True)
         kvv("ptbv", "Implied price / tangible book", f"=IFERROR({out['eq']}/Inputs!{I['q_tbv']},0)", F_X)
+        kvv("tvx", "Cross-check: value per share with residual income growing forever (no fade)",
+            f"=(Inputs!{I['q_tbv']}+{out['sum']}+{last}{V['ri']}*(1+Inputs!{I['g']})/({rate}-Inputs!{I['g']})/(1+{rate})^{last}{V['yf']})/Inputs!{I['shares']}", F_PS,
+            src="What the bank is worth if its year-10 excess return never erodes")
         kvv("jptbv", "Cross-check: justified P/TBV = (ROTE year 2 - g) / (COE - g)",
             f"=IFERROR(({IS.ref('net_income', nh + 1)}/AVERAGE({BS.ref('tang_eq', nh + 1)},{BS.ref('tang_eq', nh)})-Inputs!{I['g']})/({rate}-Inputs!{I['g']}),0)", F_X)
         rv = (res.get("valuation") or {})
@@ -981,9 +1084,9 @@ def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, ba
             ws[out["rtbv"].replace("$", "")].font = Font(name=FONT, size=10, color=BLUE)
             kvv("mtbv", "Model: tangible book per share (latest quarter)", f"=Inputs!{I['q_tbv']}/Inputs!{I['shares']}", F_PS,
                 src="SEC equity includes preferred stock unless entered on Inputs; a gap to the research figure is usually preferred")
-        summary = {"method": "Residual income (tangible equity)", "value_cell": f"Valuation!{out['vps']}", "upside_cell": f"Valuation!{out['up']}"}
+        summary = {"method": "Residual income, three-stage moat fade (tangible equity)", "value_cell": f"Valuation!{out['vps']}", "upside_cell": f"Valuation!{out['up']}"}
         sens_rate_label = "Cost of equity"
-        sens = ("coe", out)
+        sens = "coe"
     else:
         rate = f"Inputs!{I['wacc']}"
         if ebit_mode:
@@ -997,63 +1100,100 @@ def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, ba
             vrow("nopat", "NOPAT (EBIT x (1 - tax))", lambda k: f"={CF.ref('nopat', nh + k)}", color=GREEN)
             vrow("ebitda", "EBITDA (for implied multiples)", lambda k: f"={IS.ref('ebitda', nh + k)}", color=GREEN)
         r += 1
-        last = vc(N_FC - 1)
-        out = {}
-
-        def kvv(key, label, f, fmt=F_MM, bold=False, src=""):
-            nonlocal r
-            out[key] = f"$B${r}"
-            kv(ws, r, label, f, fmt, src, BLACK, bold=bold)
+        head("Stage I: explicit forecast, years 1-10")
+        kvv("sum", f"Present value of free cash flow, years 1-{N_FC}", f"=SUM({vc(0)}{V['pv']}:{last}{V['pv']})", bold=True)
+        r += 1
+        if ebit_mode:
+            head("Stage II: excess returns fade (the return on new capital falls to the WACC)")
+            kvv("n", "Fade length used (years)", f"=MIN(MAX(ROUND(Inputs!{I['fade']},0),0),{MAX_FADE})", "0", src="From Inputs (set by the moat rating), capped at 20")
+            kvv("r0", "Return on new capital at the start of the fade", f"=MAX(Inputs!{I['ronic']},{rate})", F_PCT, src="RONIC (Inputs), never below the WACC")
+            kvv("g2", "Growth in NOPAT during the fade", f"=Inputs!{I['g2']}", F_PCT, src="Inputs")
+            n_, r0_, g2_ = out["n"], out["r0"], out["g2"]
+            f0, f1 = fade_table([("j", "0"), ("NOPAT", F_MM), ("Return on new capital", F_PCT), ("Reinvestment rate", F_PCT), ("Free cash flow", F_MM),
+                                 ("Discount period", F_NUM2), ("Discount factor", "0.0000"), ("Present value", F_MM)],
+                                lambda k, rr, jr: {1: f"=IF({jr}<={n_},{last}{V['nopat']}*(1+{g2_})^{jr},0)",
+                                                   2: f"=IF({jr}<={n_},{rate}+({r0_}-{rate})*(1-{jr}/MAX({n_},1)),0)",
+                                                   3: f"=IF({jr}<={n_},IFERROR({g2_}/D{rr},0),0)",
+                                                   4: f"=C{rr}*(1-E{rr})",
+                                                   5: f"={last}{V['yf']}+{jr}-IF(Inputs!{I['mid']}=1,0.5,0)",
+                                                   6: f"=1/(1+{rate})^G{rr}",
+                                                   7: f"=F{rr}*H{rr}"}[k],
+                                "Reinvestment = growth / return on new capital: the faster returns fall, the more of NOPAT growth must retain. Rows past the fade length are zero")
+            kvv("sum2", "Present value of Stage II free cash flow", f"=SUM(I{f0}:I{f1})", bold=True)
             r += 1
-        kvv("sum", f"Sum of present values, years 1-{N_FC}", f"=SUM({vc(0)}{V['pv']}:{last}{V['pv']})")
-        if ebit_mode:
-            kvv("tv", "Terminal value (value-driver formula)", f"={last}{V['nopat']}*(1+Inputs!{I['g']})*(1-Inputs!{I['g']}/Inputs!{I['ronic']})/({rate}-Inputs!{I['g']})",
-                src=f"NOPAT year {N_FC + 1} x (1 - g / RONIC) / (WACC - g): reinvestment is what growth needs at the RONIC, not year {N_FC}'s capex ratio")
-            kvv("tv_g", "Cross-check: Gordon growth on year-10 cash flow", f"={last}{V['fcff']}*(1+Inputs!{I['g']})/({rate}-Inputs!{I['g']})",
-                src="Assumes year-10 reinvestment continues forever; differs from the line above when capex is far from steady state")
-        else:
-            kvv("tv", "Terminal value", f"={last}{V['fcff']}*(1+Inputs!{I['g']})/({rate}-Inputs!{I['g']})", src=f"Gordon growth on year-{N_FC} cash flow")
-        kvv("pvtv", "Present value of terminal value", f"={out['tv']}/(1+{rate})^{last}{V['yf']}", src=f"Discounted from the end of year {N_FC}")
-        if ebit_mode:
-            kvv("ev", "Enterprise value", f"={out['sum']}+{out['pvtv']}", bold=True)
+            head("Stage III: perpetuity, new investment earns only the WACC")
+            kvv("nopat3", "NOPAT in the first year after the fade", f"={last}{V['nopat']}*(1+{g2_})^{n_}*(1+Inputs!{I['g']})", src="Grows at terminal growth (Inputs) from here")
+            kvv("tv", "Stage III value at the end of the fade = NOPAT / WACC", f"={out['nopat3']}/{rate}",
+                src="With return on new capital equal to the WACC, growth neither adds nor destroys value, so the growth rate drops out")
+            kvv("pvtv", "Present value of Stage III", f"={out['tv']}/(1+{rate})^({last}{V['yf']}+{n_})", bold=True)
+            r += 1
+            head("Value")
+            kvv("ev", "Enterprise value (Stages I + II + III)", f"={out['sum']}+{out['sum2']}+{out['pvtv']}", bold=True)
             kvv("nd", "Less: net debt (latest quarter)", f"=Inputs!{I['q_netdebt']}")
             kvv("mi", "Less: non-controlling interests and other claims", f"=Inputs!{I['mi']}")
             kvv("inv", "Plus: equity-method and other non-operating investments", f"=Inputs!{I['inv']}")
             kvv("eq", "Equity value", f"={out['ev']}-{out['nd']}-{out['mi']}+{out['inv']}", bold=True)
         else:
+            kvv("tv", "Terminal value", f"={last}{V['fcff']}*(1+Inputs!{I['g']})/({rate}-Inputs!{I['g']})", src=f"Gordon growth on year-{N_FC} cash flow")
+            kvv("pvtv", "Present value of terminal value", f"={out['tv']}/(1+{rate})^{last}{V['yf']}", src=f"Discounted from the end of year {N_FC}")
             kvv("eq", "Equity value", f"={out['sum']}+{out['pvtv']}", bold=True)
         kvv("vps", "Value per share (USD)", f"={out['eq']}/Inputs!{I['shares']}", F_PS, bold=True)
         kvv("price", "Share price (USD)", f"=Inputs!{I['price']}", F_PS)
         kvv("up", "Upside / (downside)", f"=IFERROR({out['vps']}/{out['price']}-1,0)", F_PCT, bold=True)
-        kvv("tvshare", "Terminal value share of value", f"=IFERROR({out['pvtv']}/({out['sum']}+{out['pvtv']}),0)", F_PCT)
         if ebit_mode:
-            kvv("tvx", f"Implied terminal EV / EBITDA (year {N_FC})", f"=IFERROR({out['tv']}/{last}{V['ebitda']},0)", F_X, src="Sanity check against where the sector trades")
+            kvv("tvshare", "Value beyond year 10, share of enterprise value", f"=IFERROR(({out['sum2']}+{out['pvtv']})/{out['ev']},0)", F_PCT)
+            kvv("s1", "Stage I share of enterprise value", f"=IFERROR({out['sum']}/{out['ev']},0)", F_PCT)
+            kvv("s2", "Stage II share of enterprise value", f"=IFERROR({out['sum2']}/{out['ev']},0)", F_PCT)
+            kvv("s3", "Stage III share of enterprise value", f"=IFERROR({out['pvtv']}/{out['ev']},0)", F_PCT)
+            less = f"-{out['nd']}-{out['mi']}+{out['inv']}"
+            kvv("vd", "Cross-check: value per share, value-driver terminal value at year 10 (no fade)",
+                f"=({out['sum']}+{last}{V['nopat']}*(1+Inputs!{I['g']})*(1-Inputs!{I['g']}/Inputs!{I['ronic']})/({rate}-Inputs!{I['g']})/(1+{rate})^{last}{V['yf']}{less})/Inputs!{I['shares']}",
+                F_PS, src="Assumes today's return on new capital lasts forever: the upper bound on what the moat is worth")
+            kvv("gordon", "Cross-check: value per share, Gordon growth on year-10 cash flow",
+                f"=({out['sum']}+{last}{V['fcff']}*(1+Inputs!{I['g']})/({rate}-Inputs!{I['g']})/(1+{rate})^{last}{V['yf']}{less})/Inputs!{I['shares']}",
+                F_PS, src="Assumes year-10 reinvestment continues forever; far from steady state when capex is high")
+            kvv("tvx", f"Implied EV / EBITDA at the end of year {N_FC}", f"=IFERROR(({out['ev']}-{out['sum']})*(1+{rate})^{last}{V['yf']}/{last}{V['ebitda']},0)", F_X,
+                src="Value of Stages II and III at the end of year 10 over year-10 EBITDA: sanity check against where the sector trades")
             kvv("evx", f"Implied EV / EBITDA {fc_labels[0]}E at model value", f"=IFERROR({out['ev']}/{vc(0)}{V['ebitda']},0)", F_X)
             kvv("mkx", f"Market EV / EBITDA {fc_labels[0]}E at today's price", f"=IFERROR((Inputs!{I['mcap']}+Inputs!{I['q_netdebt']}+Inputs!{I['mi']})/{vc(0)}{V['ebitda']},0)", F_X)
+        else:
+            kvv("tvshare", "Terminal value share of value", f"=IFERROR({out['pvtv']}/({out['sum']}+{out['pvtv']}),0)", F_PCT)
         kvv("pe", f"Implied P/E {fc_labels[0]}E (model GAAP EPS) at model value", f"=IFERROR({out['vps']}/{IS.ref('eps_diluted', nh)},0)", F_X)
         kvv("mpe", f"Market P/E {fc_labels[0]}E (model GAAP EPS)", f"=IFERROR({out['price']}/{IS.ref('eps_diluted', nh)},0)", F_X)
         ep = ((res.get("drivers") or {}).get("exit_pe") or {}).get("base")
         if ep:
             kvv("pex", f"Cross-check: research exit P/E x model {fc_labels[2]}E EPS, discounted", f"=Inputs!{I['r_pe']}*{IS.ref('eps_diluted', nh + 2)}/(1+Inputs!{I['coe']})^{vc(2)}{V['t']}",
                 F_PS, src="Research base-case exit multiple on the model's GAAP EPS, discounted at the cost of equity (research uses adjusted EPS, so this reads low if adjusted > GAAP)")
-        summary = {"method": "DCF (unlevered FCF, WACC)" if ebit_mode else "DCF (free cash flow to equity, cost of equity)",
+        summary = {"method": "DCF, three-stage moat fade (unlevered FCF, WACC)" if ebit_mode else "DCF (free cash flow to equity, cost of equity)",
                    "value_cell": f"Valuation!{out['vps']}", "upside_cell": f"Valuation!{out['up']}"}
         sens_rate_label = "WACC" if ebit_mode else "Cost of equity"
-        sens = ("wacc" if ebit_mode else "coe", out)
+        sens = "wacc" if ebit_mode else "coe"
 
-    # sensitivity grid: value per share across the discount rate and terminal growth
+    # value bands: margin of safety set by the uncertainty rating
     r += 1
-    ws.cell(r, 1, f"Sensitivity: value per share (USD), {sens_rate_label} down the side, terminal growth across").font = Font(name=FONT, size=10, bold=True, color=NAVY)
+    head("Value bands (margin of safety set by the uncertainty rating)")
+    kvv("unc", "Uncertainty", f"=Inputs!{I['unc']}", None)
+    kvv("buy", "Price that meets the margin of safety (USD)", f"={out['vps']}*(1-Inputs!{I['mos']})", F_PS)
+    kvv("sell", "Price above which the shares look stretched (USD)", f"={out['vps']}*(1+Inputs!{I['prem']})", F_PS)
+    kvv("pfv", "Price / model value", f"=IFERROR({out['price']}/{out['vps']},0)", '0.00"x"')
+    kvv("band", "Value band", f'=IF({out["price"]}<={out["buy"]},"Below the margin-of-safety price",IF({out["price"]}<={out["vps"]},"Below model value, inside the margin of safety",'
+        f'IF({out["price"]}<={out["sell"]},"Above model value","Well above model value")))', None, bold=True)
+
+    # sensitivity grid
+    r += 1
+    fade_axis = bank or ebit_mode
+    ws.cell(r, 1, f"Sensitivity: value per share (USD), {sens_rate_label} down the side, "
+            + ("years of fade (moat durability) across" if fade_axis else "terminal growth across")).font = Font(name=FONT, size=10, bold=True, color=NAVY)
     for cc in range(1, 9):
         ws.cell(r, cc).fill = SUB
     r += 1
-    base_rate = f"Inputs!{I['wacc'] if sens[0] == 'wacc' else I['coe']}"
-    gsteps = [-0.01, -0.005, 0, 0.005, 0.01]
+    base_rate = f"Inputs!{I['wacc'] if sens == 'wacc' else I['coe']}"
     rsteps = [-0.01, -0.005, 0, 0.005, 0.01]
-    ws.cell(r, 2, "Growth →").font = Font(name=FONT, size=8, color=GREY)
-    for j, gs in enumerate(gsteps):
-        c = ws.cell(r, 3 + j, f"=Inputs!{I['g']}+{gs}")
-        c.number_format = F_PCT
+    ws.cell(r, 2, "Fade years →" if fade_axis else "Growth →").font = Font(name=FONT, size=8, color=GREY)
+    for j, s in enumerate([-10, -5, 0, 5, 10] if fade_axis else [-0.01, -0.005, 0, 0.005, 0.01]):
+        f = (f"=MIN(MAX({out['n']}+{s},0),{MAX_FADE})" if fade_axis else f"=Inputs!{I['g']}+{s}")
+        c = ws.cell(r, 3 + j, f)
+        c.number_format = "0" if fade_axis else F_PCT
         c.font = Font(name=FONT, size=10, bold=True)
     hdr = r
     r += 1
@@ -1063,36 +1203,267 @@ def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, ba
     tr = f"{vc(0)}{V['t']}:{vc(N_FC - 1)}{V['t']}"
     lastc = f"{vc(N_FC - 1)}{cf_row}"
     tvt = f"{vc(N_FC - 1)}{V['yf']}"
+    if fade_axis:
+        jr = f"$B${f0}:$B${f1}"
+        mid = f"IF(Inputs!{I['mid']}=1,0.5,0)"
     for i_, rs in enumerate(rsteps):
         rc = ws.cell(r, 2, f"={base_rate}+{rs}")
         rc.number_format = F_PCT
         rc.font = Font(name=FONT, size=10, bold=True)
-        for j in range(len(gsteps)):
+        for j in range(5):
             w = f"$B{r}"
-            g = f"{L(3 + j)}${hdr}"
+            hv = f"{L(3 + j)}${hdr}"
             if bank:
-                # the equity charge depends on the rate: recompute residual income at this cost of equity
                 ri = f"({vc(0)}{V['ni']}:{vc(N_FC - 1)}{V['ni']}-{w}*{vc(0)}{V['tbv0']}:{vc(N_FC - 1)}{V['tbv0']})"
                 last_ri = f"({vc(N_FC - 1)}{V['ni']}-{w}*{vc(N_FC - 1)}{V['tbv0']})"
-                f = (f"=IFERROR((Inputs!{I['q_tbv']}+SUMPRODUCT({ri}*{first_pv}/(1+{w})^{tr})"
-                     f"+{last_ri}*(1+{g})/({w}-{g})/(1+{w})^{tvt})/Inputs!{I['shares']},0)")
+                s2 = (f"SUMPRODUCT(({jr}<={hv})*{last_ri}*(1+{out['g2']})^{jr}*(1-{jr}/MAX({hv},1))/(1+{w})^({tvt}+{jr}-{mid}))")
+                f = f"=IFERROR((Inputs!{I['q_tbv']}+SUMPRODUCT({ri}*{first_pv}/(1+{w})^{tr})+{s2})/Inputs!{I['shares']},0)"
             elif ebit_mode:
                 less = f"-Inputs!{I['q_netdebt']}-Inputs!{I['mi']}+Inputs!{I['inv']}"
-                tvf = f"{vc(N_FC - 1)}{V['nopat']}*(1+{g})*(1-{g}/Inputs!{I['ronic']})/({w}-{g})"
-                f = f"=IFERROR((SUMPRODUCT({cfr}*{first_pv}/(1+{w})^{tr})+{tvf}/(1+{w})^{tvt}{less})/Inputs!{I['shares']},0)"
+                nop = f"{vc(N_FC - 1)}{V['nopat']}"
+                g2 = out["g2"]
+                r0 = f"MAX(Inputs!{I['ronic']},{w})"
+                ron = f"({w}+({r0}-{w})*(1-{jr}/MAX({hv},1))*({jr}<={hv}))"
+                s2 = f"SUMPRODUCT(({jr}<={hv})*{nop}*(1+{g2})^{jr}*(1-{g2}/{ron})/(1+{w})^({tvt}+{jr}-{mid}))"
+                s3 = f"{nop}*(1+{g2})^{hv}*(1+Inputs!{I['g']})/{w}/(1+{w})^({tvt}+{hv})"
+                f = f"=IFERROR((SUMPRODUCT({cfr}*{first_pv}/(1+{w})^{tr})+{s2}+{s3}{less})/Inputs!{I['shares']},0)"
             else:
                 f = (f"=IFERROR((SUMPRODUCT({cfr}*{first_pv}/(1+{w})^{tr})"
-                     f"+{lastc}*(1+{g})/({w}-{g})/(1+{w})^{tvt})/Inputs!{I['shares']},0)")
+                     f"+{lastc}*(1+{hv})/({w}-{hv})/(1+{w})^{tvt})/Inputs!{I['shares']},0)")
             c = ws.cell(r, 3 + j, f)
             c.number_format = F_PS
             c.font = Font(name=FONT, size=10, bold=(i_ == 2 and j == 2))
             if i_ == 2 and j == 2:
                 c.fill = YELLOW
         r += 1
-    ws.cell(r, 1, "The centre cell equals the value per share above; each cell recomputes the full valuation at that rate and growth.").font = Font(name=FONT, size=8, italic=True, color=GREY)
+    ws.cell(r, 1, "The centre cell equals the value per share above; each cell recomputes the full valuation at that rate and fade length.").font = Font(name=FONT, size=8, italic=True, color=GREY)
     summary["sens_center"] = f"Valuation!{L(3 + 2)}{hdr + 3}"
+    summary["sens_axis"] = "fade" if fade_axis else "growth"
+    summary["val_out"] = {k: f"Valuation!{v}" for k, v in out.items()}
     return summary
 
+
+
+GW_TESTS = (("captivity", "Customer captivity (habit, switching costs, search costs)"),
+            ("cost", "Cost advantage (proprietary technology, process, cheaper inputs)"),
+            ("scale", "Economies of scale combined with captivity"),
+            ("share", "Market-share stability (the barrier test)"),
+            ("returns", "Sustained returns above the cost of capital (the profitability test)"))
+
+
+def _greenwald(ws, name, ticker, IS, CF, BS, RT, A, a_row, I, nh, bank, ebit_mode, res, val_out):
+    """Greenwald, Kahn, Sonkin and van Biema (Value Investing; Competition Demystified): asset value, earnings power value,
+    growth value, and the evidence that a competitive advantage exists."""
+    ws.sheet_view.showGridLines = False
+    ws.column_dimensions["A"].width = 58
+    ws.column_dimensions["B"].width = 15
+    ws.column_dimensions["C"].width = 12
+    ws.column_dimensions["D"].width = 15
+    ws.column_dimensions["E"].width = 80
+    ws["A1"] = f"{name} ({ticker}) · Greenwald: asset value, earnings power, growth"
+    ws["A1"].font = Font(name=FONT, size=14, bold=True, color=NAVY)
+    ws["A2"] = ("Value in three layers, most reliable first. Asset value is what it would cost a new entrant to rebuild the business. Earnings power value (EPV) "
+                "is today's sustainable earnings with no growth, capitalised at the cost of capital. EPV well above asset value means the firm earns more on "
+                "its assets than an entrant could: evidence of a barrier to entry. Growth is worth paying for only behind such a barrier.")
+    ws["A2"].font = Font(name=FONT, size=9, italic=True, color=GREY)
+    ws["A2"].alignment = Alignment(wrap_text=True, vertical="top")
+    ws.merge_cells("A2:E2")
+    ws.row_dimensions[2].height = 52
+    last = nh - 1
+    win = list(range(max(0, last - 4), last + 1))  # normalisation window: up to five fiscal years
+    w0, w1 = win[0], win[-1]
+    rng = lambda sh, k: f"'{sh.title}'!{sh.col(w0)}{sh.rows[k]}:{sh.col(w1)}{sh.rows[k]}"  # noqa: E731
+    hist10 = lambda sh, k: f"'{sh.title}'!{sh.col(max(0, last - 9))}{sh.rows[k]}:{sh.col(last)}{sh.rows[k]}"  # noqa: E731
+    fy = fy_label(IS.ends[last])
+    G = {}
+    r = 4
+
+    def head(t, cols=("", "Book", "Factor", "Value")):
+        nonlocal r
+        r += 1
+        for j, x in enumerate((t,) + tuple(cols[1:]) + ("Basis",)):
+            c = ws.cell(r, 1 + j, x)
+            c.font = Font(name=FONT, size=9, bold=True, color=WHITE)
+            c.fill = HEAD
+            if j:
+                c.alignment = Alignment(horizontal="right" if j < 4 else "left")
+        r += 1
+
+    def item(key, label, book, factor, value=None, src="", fmt=F_MM, bold=False, factor_fmt='0.00"x"'):
+        """Label | book (green link) | factor (yellow lever) | value | basis."""
+        nonlocal r
+        ws.cell(r, 1, label).font = Font(name=FONT, size=10, bold=bold)
+        if book is not None:
+            c = ws.cell(r, 2, book); c.number_format = fmt; c.font = Font(name=FONT, size=10, color=GREEN); c.alignment = Alignment(horizontal="right")
+        if factor is not None:
+            c = ws.cell(r, 3, factor); c.number_format = factor_fmt; c.font = Font(name=FONT, size=10, color=BLUE); c.fill = YELLOW; c.alignment = Alignment(horizontal="right")
+        v = value if value is not None else f"=B{r}*C{r}"
+        c = ws.cell(r, 4, v); c.number_format = fmt or "General"; c.font = Font(name=FONT, size=10, bold=bold); c.alignment = Alignment(horizontal="right")
+        if bold:
+            for cc in range(1, 5):
+                ws.cell(r, cc).border = Border(top=THIN)
+        s = ws.cell(r, 5, src); s.font = Font(name=FONT, size=8, color=GREY)
+        G[key] = f"$D${r}"
+        r += 1
+        return f"$D${r - 1}"
+
+    bsn = lambda k: f"N({BS.ref(k, last)})" if k in BS.rows else "0"  # noqa: E731
+    if bank:
+        head(f"1. Asset value (tangible equity, latest quarter)")
+        item("av", "Tangible common equity", f"=Inputs!{I['q_tbv']}", 1, src="A bank's assets are mostly financial and marked close to value; goodwill and intangibles are excluded", bold=True)
+        head("2. Earnings power value (no growth)")
+        item("rote", f"Average return on tangible equity, FY{fy_label(IS.ends[w0])[2:]}-{fy[2:]}", None, None,
+             f"=IFERROR(AVERAGE('{RT.title}'!{RT.col(w0)}{RT.rows['rote']}:{RT.col(w1)}{RT.rows['rote']}),0)", "Ratios sheet; a full credit cycle would be better than five years", F_PCT)
+        item("earn", "Normalised earnings = average ROTE x tangible equity", None, None, f"={G['rote']}*{G['av']}")
+        item("k", "Cost of equity", None, None, f"=Inputs!{I['coe']}", "Inputs", F_PCT)
+        item("epv", "Earnings power value of equity", None, None, f"=IFERROR({G['earn']}/{G['k']},0)", "Normalised earnings / cost of equity", bold=True)
+        head("3. Franchise and growth", ("", "", "", "Value"))
+        item("fv", "Franchise value = EPV - asset value", None, None, f"={G['epv']}-{G['av']}", bold=True)
+        item("ratio", "EPV / asset value", None, None, f"=IF({G['av']}>0,IFERROR({G['epv']}/{G['av']},0),\"n/m\")", "Above about 1.25x: the bank earns more on its equity than a new entrant could", '0.00"x"')
+        item("model", "Model equity value (residual income, Valuation sheet)", None, None, f"={val_out['eq']}", "Valuation", )
+        item("gv", "Growth value = model value - EPV", None, None, f"={G['model']}-{G['epv']}", bold=True)
+        eq_av, eq_epv = G["av"], G["epv"]
+    else:
+        head(f"1. Asset value: cost to reproduce the operating assets (FY{fy[2:]} balance sheet)")
+        item("rec", "Receivables", f"={bsn('receivables')}", 0.95, src="Small haircut for doubtful accounts")
+        item("invt", "Inventory", f"={bsn('inventory')}", 1.0, src="At book; a LIFO reserve, where the company has one, would raise this")
+        oca = f"=MAX(0,{bsn('current_assets')}-{bsn('cash')}-{bsn('st_investments')}-{bsn('receivables')}-{bsn('inventory')})" if "current_assets" in BS.rows else "=0"
+        item("oca", "Other current assets (excluding cash)", oca, 1.0, src="Prepaid items and other current assets at book")
+        item("ppe", "Property, plant and equipment, net", f"={bsn('ppe')}", 1.0,
+             src="At book. Old assets (land, pipelines, depots, fabs bought years ago) usually cost more to rebuild: raise the factor if so")
+        onca = (f"=MAX(0,{bsn('total_assets')}-{bsn('current_assets')}-{bsn('ppe')}-{bsn('goodwill')}-{bsn('intangibles')})"
+                if "total_assets" in BS.rows and "current_assets" in BS.rows else "=0")
+        item("onca", "Other non-current assets (excluding goodwill and intangibles)", onca, 1.0, src="Leases, deferred tax, long-term investments and other at book")
+        item("gwi", "Goodwill and acquired intangibles", f"={bsn('goodwill')}+{bsn('intangibles')}", 0,
+             src="Excluded: what an acquirer once paid is not what an entrant must spend. The two lines below estimate the intangibles an entrant must build")
+        rnd = f"N({IS.ref('rnd', last)})" if "rnd" in IS.rows else "0"
+        sga = f"N({IS.ref('sga', last)})" if "sga" in IS.rows else "0"
+        item("rd", "Product and technology (years of R&D spending to rebuild)", f"={rnd}", 2.0,
+             src="Latest R&D x years. Two years is a three-year straight-line life on the spending stream; raise it for long-cycle research (drugs, chips)", factor_fmt='0.0"yrs"')
+        item("cust", "Customer relationships and brand (years of SG&A to rebuild)", f"={sga}", 0.5,
+             src="Latest SG&A x years: judgment. Greenwald capitalises part of selling cost as the price of building a customer base", factor_fmt='0.0"yrs"')
+        tl = bsn("total_liabilities")
+        item("nidl", "Less: liabilities that are not debt (payables, accruals, deferred revenue, leases, other)", f"=-MAX(0,{tl}-{BS.ref('total_debt', last)})", 1.0,
+             src="Supplier and customer financing an entrant would also get; debt is dealt with below")
+        r_ = r
+        ws.cell(r, 1, "Reproduction value of the operations (enterprise)").font = Font(name=FONT, size=10, bold=True)
+        c = ws.cell(r, 4, f"=SUM(D{r_ - 9}:D{r_ - 1})"); c.number_format = F_MM; c.font = Font(name=FONT, size=10, bold=True)
+        for cc in range(1, 5):
+            ws.cell(r, cc).border = Border(top=THIN)
+        G["av"] = f"$D${r}"
+        r += 1
+        head("2. Earnings power value: sustainable earnings with no growth", ("", "", "", "Value"))
+        span = f"FY{fy_label(IS.ends[w0])[2:]}-FY{fy[2:]}"
+        if ebit_mode:
+            item("m", f"Average EBIT margin, {span}", None, None, f"=IFERROR(AVERAGE({rng(IS, 'ebit_m')}),0)", "Averaging over the window evens out the cycle", F_PCT)
+            item("rev", f"Revenue, FY{fy[2:]}", None, None, f"={IS.ref('revenue', last)}", "Income Statement")
+            item("ebit", "Normalised EBIT", None, None, f"={G['m']}*{G['rev']}")
+            item("da", "Normalised D&A (average % of revenue x revenue)", None, None, f"=IFERROR(AVERAGE({rng(A, 'da_pct')}),0)*{G['rev']}" if "da_pct" in A.rows else "=0")
+            item("capex", "Normalised capex (average % of revenue x revenue)", None, None, f"=IFERROR(AVERAGE({rng(A, 'capex_pct')}),0)*{G['rev']}")
+            ppe_r = (f"IFERROR(AVERAGE({rng(BS, 'ppe')})/AVERAGE({rng(IS, 'revenue')}),0)" if "ppe" in BS.rows else "0")
+            dg = f"({IS.ref('revenue', w1)}-{IS.ref('revenue', w0)})/{max(1, w1 - w0)}"
+            item("gcap", "Growth capex = PP&E / revenue x average yearly revenue increase", None, None, f"=MAX(0,{ppe_r}*{dg})",
+                 "Greenwald's split: the capex needed to carry more sales is growth, not upkeep")
+            ws.cell(r, 1, "Floor on maintenance capex, % of D&A").font = Font(name=FONT, size=10)
+            c = ws.cell(r, 3, 0.75); c.number_format = F_PCT; c.font = Font(name=FONT, size=10, color=BLUE); c.fill = YELLOW
+            ws.cell(r, 5, "Judgment: replacing worn assets usually costs at least most of their depreciation, as prices rise").font = Font(name=FONT, size=8, color=GREY)
+            floor = f"$C${r}"
+            r += 1
+            item("mcap", "Maintenance capex = capex - growth capex (floored)", None, None, f"=MAX({G['capex']}-{G['gcap']},{floor}*{G['da']})")
+            item("t", "Tax rate", None, None, f"=Assumptions!{A.col(nh)}{a_row['tax']}", "First forecast year (Assumptions)", F_PCT)
+            item("nopat", "Normalised NOPAT = EBIT x (1 - tax) + (D&A - maintenance capex)", None, None,
+                 f"={G['ebit']}*(1-{G['t']})+({G['da']}-{G['mcap']})", "Depreciation above true upkeep is cash the business does not need to keep running", bold=True)
+            item("k", "Cost of capital (WACC)", None, None, f"=Inputs!{I['wacc']}", "Inputs", F_PCT)
+            item("epv", "Earnings power value of the operations", None, None, f"=IFERROR({G['nopat']}/{G['k']},0)", "Normalised NOPAT / WACC", bold=True)
+            model = val_out.get("ev")
+        else:
+            item("m", f"Average net margin, {span}", None, None, f"=IFERROR(AVERAGE({rng(IS, 'net_m')}),0)", "", F_PCT)
+            item("nopat", "Normalised earnings", None, None, f"={G['m']}*{IS.ref('revenue', last)}", bold=True)
+            item("k", "Cost of equity", None, None, f"=Inputs!{I['coe']}", "Inputs", F_PCT)
+            item("epv", "Earnings power value of equity", None, None, f"=IFERROR({G['nopat']}/{G['k']},0)", bold=True)
+            model = val_out.get("eq")
+        head("3. Franchise and growth", ("", "", "", "Value"))
+        item("fv", "Franchise value = EPV - asset value", None, None, f"={G['epv']}-{G['av']}", bold=True)
+        item("ratio", "EPV / asset value", None, None, f"=IF({G['av']}>0,IFERROR({G['epv']}/{G['av']},0),\"n/m\")",
+             "Above about 1.25x: the firm earns more on its assets than an entrant could; near 1x: competition has done its work. n/m when asset value is zero or negative", '0.00"x"')
+        item("model", "Model enterprise value (three-stage DCF, Valuation sheet)" if ebit_mode else "Model equity value", None, None, f"={model}", "Valuation")
+        item("gv", "Growth value = model value - EPV", None, None, f"={G['model']}-{G['epv']}", bold=True)
+        claims = f"Inputs!{I['q_netdebt']}+Inputs!{I['mi']}-Inputs!{I['inv']}" if ebit_mode else "0"
+        item("av_eq", "Asset value of equity (less net debt and other claims)", None, None, f"={G['av']}-({claims})")
+        item("epv_eq", "EPV of equity (less net debt and other claims)", None, None, f"={G['epv']}-({claims})")
+        eq_av, eq_epv = G["av_eq"], G["epv_eq"]
+
+    head("4. Per share: what the price pays for", ("", "", "", "USD"))
+    sh = f"Inputs!{I['shares']}"
+    item("ps_av", "Asset value per share", None, None, f"={eq_av}/{sh}", "", F_PS)
+    item("ps_epv", "Earnings power value per share", None, None, f"={eq_epv}/{sh}", "", F_PS, bold=True)
+    item("ps_fv", "  of which franchise (EPV - asset value)", None, None, f"={G['ps_epv']}-{G['ps_av']}", "", F_PS)
+    item("ps_gv", "Growth value per share", None, None, f"={G['gv']}/{sh}", "", F_PS)
+    item("ps_model", "Model value per share", None, None, f"={val_out['vps']}", "Valuation", F_PS, bold=True)
+    item("price", "Share price", None, None, f"=Inputs!{I['price']}", "Inputs", F_PS)
+    item("paid_growth", "Price paid for growth = price - EPV per share", None, None, f"={G['price']}-{G['ps_epv']}", "", F_PS)
+    item("paid_growth_pct", "Share of the price that depends on growth", None, None, f"=IFERROR({G['paid_growth']}/{G['price']},0)",
+         "Greenwald's caution: the more of the price rests on growth, the more the franchise must last", F_PCT, bold=True)
+
+    head("5. Evidence of a competitive advantage in the filings (up to ten fiscal years)", ("", "", "", "Value"))
+    if bank:
+        item("e_avg", "Average return on tangible equity", None, None, f"=IFERROR(AVERAGE({hist10(RT, 'rote')}),0)", "", F_PCT)
+        item("e_min", "Lowest return on tangible equity", None, None, f"=IFERROR(MIN({hist10(RT, 'rote')}),0)", "", F_PCT)
+        item("e_above", "Years above the cost of equity", None, None, f'=COUNTIF({hist10(RT, "rote")},">"&Inputs!{I["coe"]})', "", "0")
+        item("e_n", "Years with data", None, None, f"=COUNT({hist10(RT, 'rote')})", "", "0")
+    elif ebit_mode:
+        item("e_avg_gw", "Average ROIC including goodwill (what shareholders' capital earns)", None, None, f"=IFERROR(AVERAGE({hist10(RT, 'roic')}),0)", "Ratios sheet", F_PCT)
+        item("e_avg", "Average return on tangible invested capital", None, None, f"=IFERROR(AVERAGE({hist10(RT, 'roic_t')}),\"n/m\")", "Ratios sheet: the operating assets, before acquisition premiums", F_PCT)
+        item("e_min", "Lowest return on tangible invested capital", None, None, f"=IFERROR(MIN({hist10(RT, 'roic_t')}),0)", "", F_PCT)
+        item("e_above", "Years with tangible returns above today's WACC (n/m years count as above: tangible capital is negative)", None, None,
+             f'=COUNTIF({hist10(RT, "roic_t")},">"&Inputs!{I["wacc"]})+COUNTIF({hist10(RT, "roic_t")},"n/m")', "", "0")
+        item("e_n", "Years with data", None, None, f'=COUNT({hist10(RT, "roic_t")})+COUNTIF({hist10(RT, "roic_t")},"n/m")', "", "0")
+        if "gm" in IS.rows:
+            item("e_gm", "Average gross margin", None, None, f"=IFERROR(AVERAGE({hist10(IS, 'gm')}),0)", "", F_PCT)
+            item("e_gmsd", "Variability of gross margin (standard deviation, points)", None, None, f"=IFERROR(STDEV({hist10(IS, 'gm')}),0)",
+                 "Stable gross margins through a cycle point to pricing power or captive customers", F_PCT)
+        item("e_emsd", "Variability of EBIT margin (standard deviation, points)", None, None, f"=IFERROR(STDEV({hist10(IS, 'ebit_m')}),0)", "", F_PCT)
+    item("e_verdict", "What the numbers say", None, None,
+         f'=IF({G["av"]}<=0.1*{G["epv"]},IF({G["e_above"]}>={G["e_n"]}*0.8,"Almost nothing to reproduce: customers and suppliers fund the operations, so earnings power is nearly all franchise, and returns cleared the cost of capital in most years",'
+         f'"Almost nothing to reproduce, but returns have not cleared the cost of capital consistently"),IF({G["ratio"]}>=1.25,IF({G["e_above"]}>={G["e_n"]}*0.8,"Earnings power well above reproduction cost, and returns above the cost of capital in most years: consistent with a barrier to entry",'
+         f'"Earnings power above reproduction cost, but returns have not cleared the cost of capital consistently"),IF({G["ratio"]}>=0.8,"Earnings power close to reproduction cost: little sign of a franchise in the numbers",'
+         f'"Earnings power below reproduction cost: the assets earn less than they would cost to rebuild")))', "Thresholds: EPV/AV 1.25x and 0.8x; 80% of years above the cost of capital", None, bold=True)
+    ws.cell(r - 1, 4).alignment = Alignment(horizontal="left")
+
+    gw = res.get("greenwald") or {}
+    head("6. Judgment: the Greenwald tests and industry structure (research file)", ("", "Verdict", "", ""))
+    if not gw:
+        ws.cell(r, 1, "No Greenwald assessment in the research file yet.").font = Font(name=FONT, size=9, italic=True)
+        r += 1
+    else:
+        for k, lab in (("market", "Market and its boundaries"), ("structure", "Industry structure")):
+            if gw.get(k):
+                ws.cell(r, 1, lab).font = Font(name=FONT, size=10, bold=True)
+                c = ws.cell(r, 2, gw[k]); c.font = Font(name=FONT, size=9); c.alignment = Alignment(wrap_text=True, vertical="top")
+                ws.merge_cells(start_row=r, start_column=2, end_row=r, end_column=5)
+                ws.row_dimensions[r].height = 40
+                r += 1
+        for k, lab in GW_TESTS:
+            t = (gw.get("tests") or {}).get(k) or {}
+            if not t:
+                continue
+            ws.cell(r, 1, lab).font = Font(name=FONT, size=10)
+            c = ws.cell(r, 2, (t.get("verdict") or "").capitalize()); c.font = Font(name=FONT, size=10, bold=True, color=BLUE)
+            c = ws.cell(r, 3, t.get("why", "")); c.font = Font(name=FONT, size=9); c.alignment = Alignment(wrap_text=True, vertical="top")
+            ws.merge_cells(start_row=r, start_column=3, end_row=r, end_column=5)
+            ws.row_dimensions[r].height = 40
+            r += 1
+        for k, lab in (("verdict", "Verdict"), ("strategy", "What the strategy must do")):
+            if gw.get(k):
+                ws.cell(r, 1, lab).font = Font(name=FONT, size=10, bold=True)
+                c = ws.cell(r, 2, gw[k]); c.font = Font(name=FONT, size=9, bold=k == "verdict"); c.alignment = Alignment(wrap_text=True, vertical="top")
+                ws.merge_cells(start_row=r, start_column=2, end_row=r, end_column=5)
+                ws.row_dimensions[r].height = 40
+                r += 1
+    r += 1
+    ws.cell(r, 1, "Sources: Greenwald, Kahn, Sonkin and van Biema, Value Investing: From Graham to Buffett and Beyond (2001); Greenwald and Kahn, Competition Demystified (2005). "
+                  "Figures from the other sheets of this workbook.").font = Font(name=FONT, size=8, italic=True, color=GREY)
+    return {k: f"Greenwald!{v}" for k, v in G.items()}
 
 def _segments(ws, name, ticker, seg, IS, A, a_row, nh):
     ws.column_dimensions["A"].width = 46
@@ -1365,6 +1736,13 @@ def _cover(ws, name, ticker, model_date, asof, fund, res, method, bank, ebit_mod
     kv(ws, r, "Model value per share (USD)", f"={summary['value_cell']}", F_PS, "Valuation sheet", GREEN, bold=True); r += 1
     kv(ws, r, "Share price (USD)", f"=Inputs!{I['price']}", F_PS, "Inputs sheet", GREEN); r += 1
     kv(ws, r, "Upside / (downside)", f"={summary['upside_cell']}", F_PCT, "", GREEN, bold=True); r += 1
+    kv(ws, r, "Value band", f"={summary['val_out']['band']}", None, "Margin of safety set by the uncertainty rating (Valuation sheet)", GREEN, bold=True); r += 1
+    kv(ws, r, "Economic moat / fade years", f"=Inputs!{I['moat']}&\" / \"&Inputs!{I['fade']}", None, "Inputs", GREEN); r += 1
+    kv(ws, r, "Uncertainty", f"=Inputs!{I['unc']}", None, "Inputs", GREEN); r += 1
+    kv(ws, r, "Capital allocation", f"=Inputs!{I['capal']}", None, "Inputs", GREEN); r += 1
+    if summary.get("gw_cells"):
+        kv(ws, r, "Earnings power value per share (Greenwald)", f"={summary['gw_cells']['ps_epv']}", F_PS, "Greenwald sheet: value with no growth", GREEN); r += 1
+        kv(ws, r, "Share of the price that depends on growth", f"={summary['gw_cells']['paid_growth_pct']}", F_PCT, "Greenwald sheet", GREEN); r += 1
     kv(ws, r, "Cost of equity", f"=Inputs!{I['coe']}", F_PCT, "", GREEN); r += 1
     if not bank:
         kv(ws, r, "WACC", f"=Inputs!{I['wacc']}", F_PCT, "", GREEN); r += 1
@@ -1392,7 +1770,8 @@ def _cover(ws, name, ticker, model_date, asof, fund, res, method, bank, ebit_mod
             ("Assumptions", "Every forecast driver in one place, history beside it"),
             ("Income Statement / Cash Flow / Balance Sheet", "Up to ten years reported, ten forecast. Balance sheet is a roll-forward of cash, debt and equity, not a full balancing model"),
             ("Ratios", "Margins, ROE, ROIC, DuPont, leverage, capital returns"),
-            ("Valuation", "Method suited to the business, implied multiples, sensitivity grid"),
+            ("Valuation", "Three stages: ten explicit years, a fade whose length the moat sets, then a perpetuity where new investment earns only its cost; value bands, cross-checks, sensitivity"),
+            ("Greenwald", "Asset value, earnings power value and growth value, the franchise tests, and what share of the price rests on growth"),
             ("Segments", "Revenue by segment, product and geography as filed, with a forecast"),
             ("Consensus", "Model against consensus, and the consensus EPS revision history"),
             ("Research / Sources", "The research engine's base case, and the filing behind every historical figure")]
@@ -1461,7 +1840,7 @@ def extract(path, summary):
     vs = wb["Valuation"]
     for r in range(1, vs.max_row + 1):
         lab, v = vs.cell(r, 1).value, vs.cell(r, 2).value
-        if isinstance(lab, str) and isinstance(v, (int, float)) and not isinstance(v, bool):
+        if isinstance(lab, str) and not lab.startswith("Year ") and isinstance(v, (int, float)) and not isinstance(v, bool):
             out["valuation"][lab] = round(v, 6)
         if isinstance(lab, str) and lab.startswith("Sensitivity"):
             g = [vs.cell(r + 1, 3 + j).value for j in range(5)]
@@ -1472,5 +1851,19 @@ def extract(path, summary):
         lab, v = iv.cell(r, 1).value, iv.cell(r, 2).value
         if isinstance(lab, str) and isinstance(v, (int, float)) and not isinstance(v, bool):
             out["inputs"][lab] = round(v, 6)
+    def cellval(ref):
+        sh_, c_ = ref.split("!")
+        v = wb[sh_][c_.replace("$", "")].value
+        return round(v, 6) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
+    out["greenwald"] = {k: cellval(v) for k, v in (summary.get("gw_cells") or {}).items()}
+    out["stages"] = {k: cellval(v) for k, v in (summary.get("val_out") or {}).items()}
+    if out["sensitivity"]:
+        out["sensitivity"]["axis"] = summary.get("sens_axis", "growth")
+    inp = out["inputs"]
+    ws_i = wb["Inputs"]
+    for r in range(1, ws_i.max_row + 1):
+        lab = ws_i.cell(r, 1).value
+        if lab in ("Economic moat", "Uncertainty", "Capital allocation"):
+            inp[lab] = ws_i.cell(r, 2).value
     out.update({k: summary.get(k) for k in ("method", "gaps", "needs_input", "rebuilt_from_quarters")})
     return out

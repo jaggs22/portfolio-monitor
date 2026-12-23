@@ -470,5 +470,55 @@
    "basis": "free cash flow",
    "label": "Last 12 months of cash from operations less capex, per share"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Brand habit, a global bottling and distribution system, and cooler and shelf space that rivals struggle to win.",
+   "sources": [
+    "Brand portfolio",
+    "Global bottling and distribution system",
+    "Shelf and cooler space",
+    "Asset-light concentrate model"
+   ]
+  },
+  "uncertainty": {
+   "level": "Low",
+   "why": "Stable volumes and an asset-light model; health trends, sugar taxes and currency are slow-moving risks."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "Refranchising bottlers improved returns; dividends are reliable, acquisitions have been mixed."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Non-alcoholic beverages, sold as concentrate to bottlers who manufacture and distribute locally.",
+  "structure": "Duopoly with PepsiCo in carbonated soft drinks in most countries; fragmented in other categories.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Habit: consumers ask for the brand, and a cold drink is bought on impulse where it is stocked."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Concentrate is cheap to make; the edge is in marketing and distribution, not in production."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Advertising and the bottling system are fixed costs per market; the leader spreads them over the most volume."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "Its share of carbonated soft drinks has been stable for decades."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "Returns on tangible capital are very high and consistent."
+   }
+  },
+  "verdict": "Habit combined with distribution scale; durable, with slow-moving demand risks.",
+  "strategy": "Keep adding brands outside soft drinks through the same system, and price to hold volume."
  }
 }

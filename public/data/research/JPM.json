@@ -492,5 +492,55 @@
    "exit_pe": "Exit P/E (3-year scenario only)"
   },
   "note_exit": "The 12-month target is set by return on equity against the cost of equity, so a dispute on the exit P/E changes the 3-year scenarios but not the target."
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "The lowest-cost deposit base among large US banks, scale in cards and payments, and technology spending no rival can match.",
+   "sources": [
+    "Lowest-cost deposit base",
+    "Scale in cards and payments",
+    "Investment banking league-table leadership",
+    "Technology spend no rival can match"
+   ]
+  },
+  "uncertainty": {
+   "level": "Medium",
+   "why": "Diversified and well capitalised, but bank earnings move with the credit cycle, rates and capital rules."
+  },
+  "capital_allocation": {
+   "level": "Exemplary",
+   "why": "Capital built in good years, used opportunistically (First Republic) and returned when excess; returns on tangible equity lead peers."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "US consumer and commercial banking, card issuing, payments, investment banking and markets, and asset and wealth management.",
+  "structure": "A handful of national banks lead US deposits and cards; investment banking and markets are a global oligopoly.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Deposit and payment relationships are sticky: direct deposits, bill pay and treasury systems are tedious to move."
+   },
+   "cost": {
+    "verdict": "strong",
+    "why": "A cheaper funding base and the ability to spread technology and compliance costs over the largest balance sheet."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Regulation, technology and brand costs are largely fixed; JPMorgan spreads them over more customers than anyone."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "It has gained US deposit share steadily for over a decade."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "Return on tangible equity has been above its cost of equity in almost every year since 2010."
+   }
+  },
+  "verdict": "A rare banking franchise: scale and cheap funding that rivals cannot reproduce.",
+  "strategy": "Keep the capital and cost edge; avoid growth that raises risk faster than return."
  }
 }

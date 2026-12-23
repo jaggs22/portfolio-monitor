@@ -583,5 +583,55 @@
   },
   "consensus": 207.76,
   "consensus_asof": "2026-11-03"
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "none",
+   "why": "Memory is a commodity sold on price and specification. Three makers share the market, but none can hold price when supply catches up.",
+   "sources": [
+    "Process technology lead (1-gamma DRAM)",
+    "HBM qualification with GPU makers",
+    "Scale in a three-player market",
+    "US manufacturing and CHIPS Act funding"
+   ]
+  },
+  "uncertainty": {
+   "level": "Very high",
+   "why": "Earnings swing from losses to records within two years; the HBM boom and the timing of new capacity decide the value."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "Capacity has been added in step with demand and the balance sheet is strong, but the industry's record of collective overbuilding applies to Micron too."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "DRAM, high-bandwidth memory and NAND flash, sold worldwide to device makers, data centres and GPU makers.",
+  "structure": "Three-player oligopoly in DRAM (Samsung, SK Hynix, Micron) and a few more in NAND; Chinese makers are adding capacity.",
+  "tests": {
+   "captivity": {
+    "verdict": "weak",
+    "why": "HBM qualification ties a supplier to a GPU generation, but customers dual-source and requalify each cycle."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "A process lead (1-gamma DRAM) lowers cost per bit for a time; rivals usually close it within a generation."
+   },
+   "scale": {
+    "verdict": "moderate",
+    "why": "Fab costs are enormous, which limits entry, but scale is shared roughly evenly among the three."
+   },
+   "share": {
+    "verdict": "moderate",
+    "why": "Shares among the three have been fairly stable, but prices have not: stable shares without stable margins is efficient scale, not captivity."
+   },
+   "returns": {
+    "verdict": "weak",
+    "why": "Returns exceed the cost of capital in upcycles and fall well below it in downcycles; across a full cycle the excess is small."
+   }
+  },
+  "verdict": "No durable advantage: the barrier keeps new entrants out, but the three incumbents compete away the returns over the cycle.",
+  "strategy": "The industry's game is capacity discipline; Micron's best move is to keep cost per bit competitive and add capacity only behind contracted demand."
  }
 }

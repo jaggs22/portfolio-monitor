@@ -497,5 +497,55 @@
    "basis": "AFFO",
    "label": "Adjusted funds from operations per share, the REIT measure of distributable cash"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "narrow",
+   "why": "Tower sites that are hard to replicate, long contracts with escalators and multiple tenants per tower; carrier consolidation limits how far it can push.",
+   "sources": [
+    "Tower sites that are hard to replicate",
+    "Long contracts with escalators",
+    "Multiple tenants per tower",
+    "Interconnection ecosystems at CoreSite"
+   ]
+  },
+  "uncertainty": {
+   "level": "Medium",
+   "why": "Contracted revenue is steady, but carrier consolidation, rates and international churn matter for growth and for the cost of leverage."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "CoreSite and the India exit had mixed results; leverage is managed and the dividend is covered."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Leasing space on wireless towers to mobile carriers, site by site, in the US and abroad; data centres through CoreSite.",
+  "structure": "Three US tower owners (AMT, Crown Castle, SBA); a few carriers as customers.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Moving antennas off a tower means new permits and network redesign; carriers rarely leave a site."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Adding a tenant to an existing tower costs little, so the incumbent can always price below a new build."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Each local tower is a natural monopoly for its coverage area: efficient scale with high fixed costs."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "US tower ownership has been stable for over a decade."
+   },
+   "returns": {
+    "verdict": "moderate",
+    "why": "Returns on new tenants are high, but acquisition premiums pull group returns close to the cost of capital."
+   }
+  },
+  "verdict": "Local efficient scale with captive tenants, but buyers are few and powerful.",
+  "strategy": "Add tenants and amendments to existing towers rather than overpay for new ones; manage carrier concentration."
  }
 }

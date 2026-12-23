@@ -461,6 +461,7 @@
           c.capped ? h('div', { class: 'small cap-note' }, `Held at Equal weight: the return says ${c.capped.from}, but there is no variant view.`) : null,
           cm ? h('div', { class: 'small' }, h('b', null, 'Your view: '), `${cm.rating}, ${fmt.px(cm.pt)}`) : null,
           h('span', { class: 'btn small', style: { alignSelf: 'flex-start' } }, 'How we get there')) : null,
+        window.MoatModels && window.MoatModels.heroStrip ? window.MoatModels.heroStrip(t, X) : null,
         mode === 'report' ? null : rv ? h('div', { class: 'call-text' }, h('h2', { class: 'call-title' }, rv.title), h('p', { class: 'headline' }, fill(t, rv.lead))) : r ? h('p', { class: 'headline' }, r.header.one_liner) : null,
         mode === 'report' || !kit.viewPrompt ? null : kit.viewPrompt(t),
         mode === 'report' ? null : scorecard(t),
@@ -515,7 +516,7 @@
     const EXT = window.CompanyExt || [];
     let consensusDoc;
     const X = {
-      dat, loaded, us, nameOf, tile, line, big, block, benchOf, refresh: () => win.refresh(),
+      dat, loaded, us, nameOf, tile, line, big, block, benchOf, refresh: () => win.refresh(), research: (t) => research(t), open: (t, id) => openWin(t, id),
       consensus: () => {
         if (consensusDoc === undefined) { consensusDoc = null; D.get('consensus').then((r) => { consensusDoc = r.data; rerender(); }); }
         return consensusDoc;
@@ -614,6 +615,11 @@
         out.push(h('div', { class: 'callout' }, h('b', null, 'The threat. '), rv.moat.threat));
         out.push(h('div', { class: 'callout' }, h('b', null, 'Position. '), rv.position));
       } else if (r && r.moat) out.push(h('p', { class: 'read' }, r.moat.summary));
+      if (r && r.ratings && r.ratings.moat) {
+        const m = r.ratings.moat, fy = m.fade_years || { wide: 15, narrow: 10, none: 1 }[m.width];
+        out.push(h('div', { class: 'callout' }, h('b', null, `Economic moat: ${m.width}. `), m.why, ` The model assumes excess returns fade to the cost of capital over ${fy} year${fy === 1 ? '' : 's'} after the forecast.`));
+        out.push(btn('Greenwald tests and value layers', () => openWin(t, 'greenwald'), 'small'));
+      }
       if (card && card.forces) {
         out.push(block(`Five forces · ${card.verdict}`, note('5 means the force is weak against the company, which protects pricing. H is filing data, M is filing text, L is a management claim.'),
           ...L.FORCES.filter((f) => card.forces[f]).map((f) => {

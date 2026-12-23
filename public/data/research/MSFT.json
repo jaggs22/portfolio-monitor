@@ -504,5 +504,55 @@
    "basis": "earnings",
    "label": "Operating EPS. Free cash flow is held down by the AI capex build, so on free cash flow the growth the price implies would be higher still"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Switching costs in an installed base of enterprise software and identity, a developer and security ecosystem, and hyperscale cloud scale.",
+   "sources": [
+    "Enterprise relationships and licensing",
+    "Microsoft 365 installed base",
+    "Hyperscale cloud scale",
+    "Developer and security ecosystem"
+   ]
+  },
+  "uncertainty": {
+   "level": "Medium",
+   "why": "The franchise is broad and recurring, but the AI capex race could lower returns on new capital and change where value sits in software."
+  },
+  "capital_allocation": {
+   "level": "Exemplary",
+   "why": "A long record of reinvestment at high returns and well-chosen acquisitions; the current capex surge is the test of that record."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Enterprise productivity, operating systems, identity and security software, and public cloud infrastructure and platforms.",
+  "structure": "Near-monopoly in office productivity and PC operating systems; three-player oligopoly in hyperscale cloud with Amazon and Google.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Files, workflows, identity and admin tools are built around Microsoft; switching means retraining and migration for whole organisations."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Own AI models and partnerships help, but rivals have comparable technology."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Software has near-zero marginal cost and cloud data centres have large fixed costs; spreading both over the biggest enterprise base is the edge."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "Office and Windows shares have barely moved in decades; Azure has gained share in cloud."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "Returns on capital have been far above the cost of capital for decades."
+   }
+  },
+  "verdict": "Captivity plus scale across several markets; one of the strongest franchises in the coverage.",
+  "strategy": "Price AI as an upgrade to the installed base rather than a new market, and keep capex tied to demand that customers have signed for."
  }
 }

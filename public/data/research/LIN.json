@@ -491,5 +491,55 @@
    "basis": "free cash flow",
    "label": "Last 12 months of cash from operations less capex, per share"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Local plant and route density plus 15 to 20 year take-or-pay on-site contracts with energy pass-through; a rival cannot serve a customer next to Linde's plant at Linde's cost.",
+   "sources": [
+    "Take-or-pay contracts",
+    "Local route density",
+    "Energy pass-through",
+    "Switching cost of an on-site plant"
+   ]
+  },
+  "uncertainty": {
+   "level": "Low",
+   "why": "Contracts, pass-through pricing and a diversified customer base keep the range of outcomes narrow; the debate is the multiple, not the business."
+  },
+  "capital_allocation": {
+   "level": "Exemplary",
+   "why": "Projects are backed by contracts before they are built, returns on capital have risen since the Praxair merger and buybacks are steady, though recently part debt-funded."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Industrial gases supplied locally: on-site plants, liquid deliveries within trucking range and cylinders, market by market.",
+  "structure": "Three global players (Linde, Air Liquide, Air Products) with local oligopolies; in many regions one or two suppliers dominate.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "An on-site customer is tied by pipeline and contract; merchant customers face real costs and supply risk if they switch."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Process know-how and energy efficiency help, but most of the edge is density rather than technology."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Gas is expensive to move relative to its value, so the supplier with the densest local network has the lowest delivered cost: classic local economies of scale."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "Regional shares are stable; contracts run for decades and customers rarely change suppliers at renewal."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "ROIC has climbed well above the cost of capital since the merger and held through soft industrial cycles."
+   }
+  },
+  "verdict": "A textbook Greenwald franchise: local scale combined with captive customers.",
+  "strategy": "Stay disciplined on where to build (only where density can be won) and keep pricing ahead of costs; do not chase volume outside the dense regions."
  }
 }

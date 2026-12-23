@@ -31,7 +31,7 @@ def inputs(fund, method="pe"):
 def test_model_structure_and_drivers():
     wb, summary = xlmodel.build("ABC", inputs(fund_fixture()))
     assert wb.sheetnames == ["Cover", "Inputs", "Assumptions", "Income Statement", "Cash Flow", "Balance Sheet", "Ratios",
-                             "Valuation", "Segments", "Consensus", "Research", "Sources"]
+                             "Valuation", "Greenwald", "Segments", "Consensus", "Research", "Sources"]
     assert summary["method"].startswith("DCF") and summary["fy_fc"] == [f"FY{y}" for y in range(2026, 2036)]
     a = wb["Assumptions"]
     # first forecast year's revenue growth comes from consensus revenue
@@ -84,3 +84,42 @@ def test_recalculates_without_formula_errors(tmp_path):
         v = load_workbook(p, data_only=True)
         sh, cell = summary["value_cell"].split("!")
         assert isinstance(v[sh][cell.replace("$", "")].value, float)
+        # sensitivity centre ties to the headline value
+        sh2, c2 = summary["sens_center"].split("!")
+        assert abs(v[sh2][c2].value - v[sh][cell.replace("$", "")].value) < 1e-6
+        # Greenwald layers are computed
+        gw = {k: v[r.split("!")[0]][r.split("!")[1].replace("$", "")].value for k, r in summary["gw_cells"].items()}
+        assert isinstance(gw["ps_epv"], float) and isinstance(gw["e_verdict"], str)
+
+
+def test_ratings_defaults_from_research():
+    rt = xlmodel.ratings_of({"ratings": {"moat": {"width": "narrow", "why": "x"}, "uncertainty": {"level": "High", "why": "y"}}})
+    assert rt["moat"] == "narrow" and rt["fade_years"] == 10 and rt["uncertainty"] == "High"
+    rt = xlmodel.ratings_of({"review": {"moat": {"rating": 5}}})
+    assert rt["moat"] == "wide" and rt["fade_years"] == 15 and rt["uncertainty"] == "Medium"
+    rt = xlmodel.ratings_of({"ratings": {"moat": {"width": "wide", "fade_years": 40}}})
+    assert rt["fade_years"] == xlmodel.MAX_FADE
+
+
+@pytest.mark.skipif(not shutil.which("soffice"), reason="LibreOffice not installed")
+def test_zero_fade_is_nopat_over_wacc(tmp_path):
+    """With no fade, value after year 10 is year-11 NOPAT / WACC: growth past the explicit years adds nothing."""
+    d = inputs(fund_fixture())
+    d["research"]["ratings"] = {"moat": {"width": "none", "fade_years": 0}}
+    wb, summary = xlmodel.build("ABC", d)
+    p = tmp_path / "z.xlsx"
+    wb.save(p)
+    xlrecalc.recalc(str(p))
+    from openpyxl import load_workbook
+    v = load_workbook(p, data_only=True)
+    get = lambda ref: v[ref.split("!")[0]][ref.split("!")[1].replace("$", "")].value  # noqa: E731
+    o = summary["val_out"]
+    assert get(o["sum2"]) == 0
+    assert abs(get(o["tv"]) - get(o["nopat3"]) / v["Inputs"][xlmodel_inputs_ref(v, "WACC")].value) < 1e-6
+
+
+def xlmodel_inputs_ref(v, label):
+    ws = v["Inputs"]
+    for r in range(1, ws.max_row + 1):
+        if ws.cell(r, 1).value == label:
+            return f"B{r}"

@@ -474,5 +474,55 @@
    "basis": "free cash flow",
    "label": "Last 12 months of cash from operations less capex, per share"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Leading brands bought out of habit, the largest advertising budget in the sector and scale with retailers that a challenger cannot match category by category.",
+   "sources": [
+    "Category-leading brands",
+    "Retailer scale and shelf space",
+    "Largest advertising budget in the sector",
+    "Manufacturing productivity"
+   ]
+  },
+  "uncertainty": {
+   "level": "Low",
+   "why": "Household staples with steady volumes; currency, commodity costs and private label shift earnings only at the margin."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "Dividends and buybacks are reliable and the portfolio was pruned well; acquisitions are small and returns on them are mixed."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Branded household and personal care products sold through mass retailers, category by category (laundry, diapers, razors, oral care).",
+  "structure": "A few global brand owners per category, with retailers' private labels the main alternative.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Habit and search costs: shoppers repeat-buy the brand they trust rather than test alternatives on a low-price item."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Manufacturing productivity and procurement give a cost edge, but no proprietary input."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Advertising and R&D are fixed costs per category; the leader spreads them over the most volume, and retailers give it the best shelf space."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "Category leadership has held for decades in most of the large categories."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "Returns on tangible capital are well above the cost of capital through every recent cycle."
+   }
+  },
+  "verdict": "Barriers rest on habit combined with advertising and distribution scale.",
+  "strategy": "Keep spending enough on brands and innovation to stay ahead of private label, and exit categories where leadership cannot be held."
  }
 }

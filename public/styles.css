@@ -1060,3 +1060,19 @@ body.ins-open { overflow: hidden; }
 @media (max-width: 760px) { .rk-pick { width: 100%; } .rk-pick b { flex: 1; } .ai-card input { min-width: 0; width: 100%; } }
 .tbl.rk th[scope=row] { text-align: left; white-space: nowrap; }
 .tbl.rk thead th:nth-child(2) { text-align: left; }
+
+/* model strip on the stock header, three-stage and Greenwald views */
+.model-strip { grid-column: 1 / -1; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.model-strip .ms-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.model-strip .ms-body { all: unset; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; }
+.model-strip .ms-body:focus-visible { outline: 2px solid var(--acc, #2f5bd3); outline-offset: 4px; border-radius: 6px; }
+.model-strip .ms-stat { display: flex; flex-direction: column; gap: 2px; }
+.model-strip .ms-stat b { font: 500 20px/1.1 var(--serif); color: var(--ink); text-transform: capitalize; }
+.stack-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--line); margin: 8px 0 6px; }
+.stack-bar i { display: block; height: 100%; }
+.stack-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink2); }
+.stack-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.gw-tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 8px 0; }
+.gw-test { border: 1px solid var(--line); border-radius: var(--r, 10px); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.gw-test .gw-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+@media screen and (max-width: 760px) { .model-strip .ms-body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; } .model-strip .ms-body .pill { grid-column: 1 / -1; justify-self: start; } .model-strip .ms-stat b { font-size: 17px; } .model-strip .ms-stat .small { font-size: 12px; line-height: 1.3; } }

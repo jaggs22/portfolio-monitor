@@ -507,5 +507,55 @@
    "basis": "free cash flow",
    "label": "2026 free cash flow guidance midpoint (£3.9bn) per share, converted at $1.3211"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "narrow",
+   "why": "Sole-source widebody engine positions, an installed base serviced under long-term agreements, and decades of certification know-how.",
+   "sources": [
+    "Sole-source positions on the A350 and A330neo",
+    "A long-lived installed base serviced under long-term agreements",
+    "Certification cost and decades of engine know-how",
+    "Sovereign defence programmes, including UK submarine reactors"
+   ]
+  },
+  "uncertainty": {
+   "level": "High",
+   "why": "Turnaround progress has been fast, but engine durability, supply chains and flying hours drive cash flow, and it has no narrowbody engine today."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "The new management has cut costs and restored the balance sheet and returns to shareholders; the record is short."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Large civil aircraft engines and their aftermarket service, business aviation engines, defence engines and power systems.",
+  "structure": "Three makers of large civil engines (GE with Safran, Pratt & Whitney, Rolls-Royce); aircraft choices lock in engines for decades.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Once an airline picks the engine, it services it with the maker for the aircraft's life, often under long-term agreements."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Engine technology and know-how are scarce, but the competitors have comparable capability."
+   },
+   "scale": {
+    "verdict": "moderate",
+    "why": "Certification and development costs are enormous and fixed; the installed base spreads them, though Rolls is smaller than GE."
+   },
+   "share": {
+    "verdict": "moderate",
+    "why": "Positions on widebody platforms are stable; it exited narrowbodies, so its share of the total market is lower."
+   },
+   "returns": {
+    "verdict": "weak",
+    "why": "Returns were below the cost of capital for years before the turnaround; now above it, but not yet for long."
+   }
+  },
+  "verdict": "Captive aftermarket on its platforms is a real advantage; the narrow moat reflects platform concentration and a short record of returns.",
+  "strategy": "Keep durability and service costs improving so long-term agreements earn their price, and only re-enter narrowbodies at an acceptable return."
  }
 }

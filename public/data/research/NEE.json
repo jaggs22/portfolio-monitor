@@ -482,5 +482,55 @@
    "basis": "earnings",
    "label": "Adjusted EPS. A utility’s free cash flow is negative while it builds rate base, which is funded with debt and equity"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "narrow",
+   "why": "A regulated monopoly in Florida with allowed returns, plus scale and cost of capital in renewables development that rivals struggle to match.",
+   "sources": [
+    "Regulated franchise in Florida",
+    "Scale in renewables procurement and construction",
+    "Balance sheet and cost of capital",
+    "Transmission and interconnection positions"
+   ]
+  },
+  "uncertainty": {
+   "level": "Medium",
+   "why": "Regulated earnings are steady, but tax-credit policy, interest rates and regulators' decisions on deals drive the value of the growth."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "A long record of building at returns above the cost of capital, but leverage is high and growth depends on continued access to capital."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Regulated electricity supply in Florida (FPL) and contracted renewable generation and storage across the US.",
+  "structure": "FPL is a legal monopoly in its territory; renewables development is competitive with many developers.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "FPL customers cannot choose another utility."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Procurement scale and engineering lower the cost per megawatt in renewables."
+   },
+   "scale": {
+    "verdict": "moderate",
+    "why": "Efficient scale in its Florida territory; in renewables scale helps on cost but does not stop rivals bidding."
+   },
+   "share": {
+    "verdict": "moderate",
+    "why": "Florida position is fixed by regulation; renewables share is competitive."
+   },
+   "returns": {
+    "verdict": "moderate",
+    "why": "Allowed returns are set near the cost of equity, slightly above it in Florida; renewables returns are contract-dependent."
+   }
+  },
+  "verdict": "The regulated part is protected but capped by the regulator; the renewables part is a cost advantage in a competitive market.",
+  "strategy": "Keep FPL's costs and service the best in the state so regulators allow fair returns, and bid only on projects where its cost edge is clear."
  }
 }

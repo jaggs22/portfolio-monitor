@@ -499,5 +499,55 @@
    "basis": "free cash flow",
    "label": "Last 12 months of cash from operations less capex, per share"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Membership fees renewed out of habit, buying scale on a limited assortment, Kirkland Signature and the lowest-cost operating model in retail.",
+   "sources": [
+    "Membership fees and renewal habit",
+    "Buying scale on a limited assortment",
+    "Kirkland Signature private label",
+    "Low-cost operating model"
+   ]
+  },
+  "uncertainty": {
+   "level": "Low",
+   "why": "Membership income and essentials keep results steady; the main risk to the shareholder is the valuation, not the business."
+  },
+  "capital_allocation": {
+   "level": "Exemplary",
+   "why": "Steady warehouse growth funded from cash, a strong balance sheet and periodic special dividends."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Membership warehouse retail of groceries and general merchandise, trade area by trade area.",
+  "structure": "Three warehouse clubs (Costco, Sam's Club, BJ's) compete with mass merchants and online retail.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "The annual fee creates a habit and a sunk cost; members concentrate their shopping to get value from it."
+   },
+   "cost": {
+    "verdict": "strong",
+    "why": "Very high sales per item and per square foot let it price below rivals and still earn a return."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Buying power on a narrow range and fees that cover much of operating profit: hard to match without the member base."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "It has gained share of US retail steadily for decades."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "Returns on capital are well above the cost of capital and stable through cycles."
+   }
+  },
+  "verdict": "Captivity (membership) combined with scale (buying power): the advantage is real and growing.",
+  "strategy": "Keep prices visibly lowest and fees fair; growth comes from new warehouses and member trust, not from raising margins."
  }
 }

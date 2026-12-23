@@ -508,5 +508,55 @@
    "event": "Q4 2026 results: refining margins and realised prices as Middle East supply normalises",
    "date": "2027-01-30"
   }
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "narrow",
+   "why": "Low-cost resources (Permian, Guyana) and integration through refining and chemicals give a cost edge, but the product is a commodity.",
+   "sources": [
+    "Low-cost Permian and Guyana resources",
+    "Integrated refining and chemicals",
+    "Scale and project execution",
+    "Balance sheet strength"
+   ]
+  },
+  "uncertainty": {
+   "level": "High",
+   "why": "Oil and gas prices, set by the market and geopolitics, decide most of the earnings."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "Countercyclical investment in low-cost resources and the Pioneer deal look sound; the record of the 2010s was weaker."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Oil and gas production worldwide, refining and fuels, and chemicals.",
+  "structure": "Global commodity markets with prices set by OPEC+ and marginal supply; dozens of producers.",
+  "tests": {
+   "captivity": {
+    "verdict": "none",
+    "why": "Customers buy oil, fuel and chemicals on price."
+   },
+   "cost": {
+    "verdict": "moderate",
+    "why": "Advantaged barrels in Guyana and the Permian are cheaper to produce than the marginal barrel; the edge lasts as long as the resource."
+   },
+   "scale": {
+    "verdict": "moderate",
+    "why": "Integration and project execution lower costs, but scale does not raise prices."
+   },
+   "share": {
+    "verdict": "moderate",
+    "why": "Production shares move with discoveries and OPEC+ decisions."
+   },
+   "returns": {
+    "verdict": "moderate",
+    "why": "Returns beat the cost of capital at mid-cycle prices recently, after a decade of falling short."
+   }
+  },
+  "verdict": "A cost advantage on specific assets, not a franchise: value follows the oil price and the quality of the resource.",
+  "strategy": "Keep the cost position (lowest-cost barrels first) and spend countercyclically; no amount of scale protects price."
  }
 }

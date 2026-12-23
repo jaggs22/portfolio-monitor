@@ -534,5 +534,55 @@
   },
   "consensus": 10.67,
   "consensus_asof": "2026-11-03"
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Logistics network and delivery speed, Prime membership habit, AWS switching costs and scale, and shopping data that powers its ad business.",
+   "sources": [
+    "Logistics network and delivery speed",
+    "Prime membership",
+    "AWS scale and customer base",
+    "Shopping data for advertising"
+   ]
+  },
+  "uncertainty": {
+   "level": "High",
+   "why": "Very large and fast-growing capex for AI and logistics makes returns on new capital the central question; regulation of the marketplace is a second risk."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "Bold reinvestment has built AWS and logistics, but the current capex surge is large relative to cash flow and debt is rising."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "US and international online retail and marketplace, retail advertising, and public cloud (AWS).",
+  "structure": "Leader in US online retail; three-player oligopoly in hyperscale cloud with Microsoft and Google.",
+  "tests": {
+   "captivity": {
+    "verdict": "strong",
+    "why": "Prime members default to Amazon; AWS customers build on its services and pay to move data out."
+   },
+   "cost": {
+    "verdict": "strong",
+    "why": "A logistics network and fulfilment density no rival has built at the same scale lowers delivered cost per order."
+   },
+   "scale": {
+    "verdict": "strong",
+    "why": "Logistics and cloud costs are largely fixed; the largest volume gets the lowest unit cost, and sellers follow buyers."
+   },
+   "share": {
+    "verdict": "strong",
+    "why": "Share of US online retail and of cloud have held or grown."
+   },
+   "returns": {
+    "verdict": "moderate",
+    "why": "AWS and advertising earn well above the cost of capital; retail returns are thinner and the capex surge is lowering group returns."
+   }
+  },
+  "verdict": "Scale with captivity in both retail and cloud; the question is whether new capital earns what the old did.",
+  "strategy": "Fill the network it has built before adding more, and keep AWS pricing ahead of the cost of AI capacity."
  }
 }

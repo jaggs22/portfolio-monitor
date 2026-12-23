@@ -544,5 +544,56 @@
   },
   "consensus": 49.76,
   "consensus_asof": "2026-11-03"
+ },
+ "ratings": {
+  "as_of": "2026-12-23",
+  "moat": {
+   "width": "wide",
+   "why": "Patents on tirzepatide and a pipeline that renews them, plus injectable manufacturing scale few can match. Fade set to 12 years: each patent's protection is finite.",
+   "sources": [
+    "Patents on tirzepatide",
+    "Manufacturing scale for injectables",
+    "Pipeline depth (retatrutide, orforglipron)",
+    "Clinical data lead"
+   ],
+   "fade_years": 12
+  },
+  "uncertainty": {
+   "level": "High",
+   "why": "Earnings rest on one drug class. Pricing pressure from concentrated buyers, oral competitors and trial results can move value a lot either way."
+  },
+  "capital_allocation": {
+   "level": "Standard",
+   "why": "Heavy and so far well-judged reinvestment in manufacturing, offset by large acquired-pipeline charges whose return is not yet visible."
+  }
+ },
+ "greenwald": {
+  "as_of": "2026-12-23",
+  "market": "Prescription medicines for diabetes and obesity (incretins) first, then oncology, immunology and neuroscience; each patent defines its own market.",
+  "structure": "Incretins are a duopoly with Novo Nordisk today; several large pharma groups and many biotechs are entering with oral and next-generation drugs.",
+  "tests": {
+   "captivity": {
+    "verdict": "moderate",
+    "why": "Prescribing habit and payer formularies favour the incumbent drug, but neither lasts past the patent."
+   },
+   "cost": {
+    "verdict": "strong",
+    "why": "Patents are a legal monopoly on the molecule; manufacturing scale for injectables is a real cost barrier for followers."
+   },
+   "scale": {
+    "verdict": "moderate",
+    "why": "R&D and sales-force costs are fixed and spread over a growing base, but scale alone does not stop a better drug."
+   },
+   "share": {
+    "verdict": "weak",
+    "why": "Shares in obesity and diabetes are moving fast as new drugs launch: the barrier test is not yet passed for the class."
+   },
+   "returns": {
+    "verdict": "strong",
+    "why": "Returns on capital are far above the cost of capital and rising with tirzepatide."
+   }
+  },
+  "verdict": "A strong but time-limited advantage: patents and manufacturing, renewed only if the pipeline keeps delivering.",
+  "strategy": "Convert the lead into the next patents (orals, next-generation incretins) and capacity before rivals arrive; price for volume as buyers push back."
  }
 }
