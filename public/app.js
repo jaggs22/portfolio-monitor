@@ -621,6 +621,7 @@
   const REPORT = window.makeReport(CO, { state, nameOf, notesOf: (t) => CHAT.notesOf(t) });
   const OB = window.makeOnboard({ state, nameOf, go, render: () => render() });
   const CHAT = window.makeChat({ state, nameOf, CO, go, save, render: () => render(), onQuota: (q) => { llmQ = q; paintUsage(); } });
+  if (window.desktop && window.desktop.onMenu) window.desktop.onMenu((what) => { if (what === 'open-document') CHAT.openWithDocs(); });
 
   async function init() {
     if (!store.user()) { gate(); return; }
@@ -639,7 +640,8 @@
     if (!quotaTimer) { CHAT.refreshQuota(); quotaTimer = setInterval(() => { if (document.visibilityState === 'visible') CHAT.refreshQuota(); }, 60000); }
     D.subscribe(state.data ? state.data.universe.map((u) => u.ticker) : CORE, () => { if (!win.depth() && !document.querySelector('.ob, .tour') && !document.querySelector('input:focus, select:focus, textarea:focus')) render(); });
   }
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  if (window.desktop) document.documentElement.classList.add('is-desktop');
+  else if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   init();
   window.__monitor = { state, CO, render, go, OB };
 })();

@@ -1,0 +1,78 @@
+{
+  "name": "moat-monitor-desktop",
+  "version": "0.1.0",
+  "description": "Moat Monitor: AI-native equity research, on your desktop",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "prepare-web": "node scripts/copy-web.js",
+    "dist:win": "npm run prepare-web && electron-builder --win nsis --x64",
+    "dist:mac": "npm run prepare-web && electron-builder --mac dmg",
+    "dist:linux": "npm run prepare-web && electron-builder --linux AppImage"
+  },
+  "author": "Jagannadh Rao Vijapurapu",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
+    "xlsx": "^0.18.5"
+  },
+  "productName": "Moat Monitor",
+  "private": true,
+  "build": {
+    "appId": "com.moatmonitor.desktop",
+    "productName": "Moat Monitor",
+    "artifactName": "Moat-Monitor-Setup-${version}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "web",
+        "to": "web"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Moat Monitor"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.finance",
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Office"
+    }
+  }
+}

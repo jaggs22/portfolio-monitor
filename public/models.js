@@ -30,6 +30,11 @@
     const got = await fetchModel(t);
     if (!got) { toast('The model could not be downloaded. Check the connection and try again.'); return; }
     const name = `${t} Moat Monitor model.xlsx`;
+    if (window.desktop && window.desktop.saveFile) {
+      const r = await window.desktop.saveFile(name, new Uint8Array(await got.blob.arrayBuffer()));
+      if (r && r.saved) toast(got.live ? 'Saved. The folder is open.' : 'Saved the copy shipped with the app; the live one is rebuilt daily.');
+      return;
+    }
     const file = typeof File !== 'undefined' ? new File([got.blob], name, { type: got.blob.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) : null;
     // Phones: the share sheet saves to Files or opens Numbers/Excel. Desktops: a normal download.
     if (file && navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) {

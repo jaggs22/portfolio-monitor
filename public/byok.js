@@ -132,6 +132,14 @@ Rules:
   async function startOpenRouter() {
     const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
     const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    // Desktop app: sign in through the system browser and come straight back through a one-time local address.
+    if (window.desktop && window.desktop.loopbackAuth) {
+      toast('Finish signing in to OpenRouter in your browser.');
+      const r = await window.desktop.loopbackAuth(`https://openrouter.ai/auth?callback_url={callback}&code_challenge=${challenge}&code_challenge_method=S256`);
+      if (!r || !r.code) { toast(r && r.error === 'timeout' ? 'That sign-in took too long. Start again from Connect your AI.' : 'OpenRouter sign-in was cancelled.'); return; }
+      try { await exchangeOpenRouter(r.code, verifier); toast('OpenRouter connected. Pick a model under Connect your AI.'); listeners.forEach((f) => f()); } catch (e) { toast('OpenRouter sign-in failed: ' + e.message); }
+      return;
+    }
     store.set('byok_pkce', { verifier, at: Date.now(), back: location.hash || '#/' });
     // OpenRouter appends ?code= to this address; PKCE (only this device holds the verifier) is what secures the exchange
     const cb = location.origin + location.pathname;
@@ -141,6 +149,15 @@ Rules:
     const w = standalone ? null : window.open(url, 'openrouter-signin', 'width=520,height=720');
     if (!w) { location.href = url; return; }
     toast('Finish signing in to OpenRouter in the new window.');
+  }
+  async function exchangeOpenRouter(code, verifier) {
+    const r = await fetch('https://openrouter.ai/api/v1/auth/keys', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, code_verifier: verifier, code_challenge_method: 'S256' }) });
+    if (!r.ok) throw new Error(await errText(r));
+    const j = await r.json();
+    const c = cfg();
+    c.keys.openrouter = { key: j.key, at: Date.now() };
+    if (!c.active) c.active = { provider: 'openrouter', model: c.models.openrouter || null };
+    save(c);
   }
   /* Runs on every page load: completes a sign-in when OpenRouter sends the user back with ?code=. */
   async function finishOpenRouter() {
@@ -152,13 +169,7 @@ Rules:
     if (!pk || !pk.verifier) return false; // not a sign-in this device started
     if (Date.now() - pk.at > 15 * 60e3) { store.set('byok_pkce', null); clean(); toast('That sign-in took too long. Start again from Connect your AI.'); return false; }
     try {
-      const r = await fetch('https://openrouter.ai/api/v1/auth/keys', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, code_verifier: pk.verifier, code_challenge_method: 'S256' }) });
-      if (!r.ok) throw new Error(await errText(r));
-      const j = await r.json();
-      const c = cfg();
-      c.keys.openrouter = { key: j.key, at: Date.now() };
-      if (!c.active) c.active = { provider: 'openrouter', model: c.models.openrouter || null };
-      save(c);
+      await exchangeOpenRouter(code, pk.verifier);
       store.set('byok_pkce', null);
       clean();
       if (window.opener && window.opener !== window) { try { window.opener.postMessage({ type: 'byok-connected', provider: 'openrouter' }, location.origin); } catch (e) { /* opener gone */ } window.close(); }

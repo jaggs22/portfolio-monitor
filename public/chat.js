@@ -174,6 +174,27 @@
 
     /* ---------- panel ---------- */
     const keyOf = (t) => t || 'general';
+    const D = window.Docs;
+    const attachedOf = (key) => (store.get('chat_docs', {})[key] || []);
+    const setAttached = (key, ids) => { const all = store.get('chat_docs', {}); all[key] = ids; store.set('chat_docs', all); };
+    async function attach(res) {
+      if (!res) return;
+      const key = keyOf(ctxT);
+      if (res.saved.length) setAttached(key, Array.from(new Set(attachedOf(key).concat(res.saved.map((d) => d.id)))));
+      res.skipped.forEach((x) => toast(`${x.name}: ${x.why}`));
+      if (res.saved.length) toast(`${res.saved.length === 1 ? res.saved[0].name : res.saved.length + ' documents'} attached. Ask about ${res.saved.length === 1 ? 'it' : 'them'}.`);
+      renderDocs();
+    }
+    async function renderDocs() {
+      if (!panel || !D) return;
+      const row = panel.querySelector('.ch-docs');
+      const key = keyOf(ctxT), ids = attachedOf(key);
+      const ds = (await Promise.all(ids.map(D.get))).filter(Boolean);
+      if (ds.length !== ids.length) setAttached(key, ds.map((d) => d.id));
+      row.replaceChildren(...ds.map((d) => h('span', { class: 'ch-doc', title: `${d.name}${d.pages ? ' · ' + d.pages + ' pages' : ''}${d.truncated ? ' · long: the start is read' : ''}` },
+        icon('report'), h('span', null, d.name), h('button', { type: 'button', 'aria-label': 'Remove ' + d.name, onclick: () => { setAttached(key, attachedOf(key).filter((x) => x !== d.id)); renderDocs(); } }, icon('close')))));
+      row.hidden = !ds.length;
+    }
     function suggestions(t) {
       if (!t) return ['Which of the full-research names looks cheapest?', 'What is coming up this month?', 'How do ratings work here?'];
       const c = CO.callOf(t, false);
@@ -211,6 +232,7 @@
       qn.classList.toggle('stop', locked());
       const ns = t ? notesOf(t) : [];
       panel.querySelector('.ch-notes').replaceChildren(...(ns.length ? [h('button', { type: 'button', class: 'ch-notes-btn', onclick: () => kit.go(`c/${t}`) }, icon('report'), `${ns.length} note${ns.length === 1 ? '' : 's'} in your research on ${nameOf(t)}`)] : []));
+      renderDocs();
       requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
     }
     async function send(q) {
@@ -221,10 +243,13 @@
       saveHist(key, xs);
       busy = true; render();
       let reply = null, err = null, via = '';
+      const docIds = D ? attachedOf(key) : [];
+      const docCtx = docIds.length ? await D.contextBlock(docIds, choice() === 'byok' ? 150000 : 12000) : '';
+      const ctxAll = docCtx + contextFor(ctxT);
       if (choice() === 'byok') {
         const who = byok();
         try {
-          reply = await B.chat({ messages: xs.slice(-12).map((m) => ({ role: m.role, content: m.content })), context: contextFor(ctxT), onToken: (o) => { live = o; paint(); } });
+          reply = await B.chat({ messages: xs.slice(-12).map((m) => ({ role: m.role, content: m.content })), context: ctxAll, onToken: (o) => { live = o; paint(); } });
           via = who.model;
           if (!reply) { reply = null; err = 'No answer this time. Try again, or pick another model.'; }
         } catch (e) { err = `${who.provider}: ${e.message || e}`; }
@@ -236,7 +261,7 @@
         return;
       }
       try {
-        const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: xs.slice(-12).map((m) => ({ role: m.role, content: m.content })), context: contextFor(ctxT), provider: choice() }) });
+        const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: xs.slice(-12).map((m) => ({ role: m.role, content: m.content })), context: ctxAll, provider: choice() }) });
         let j = {};
         if (r.ok && (r.headers.get('content-type') || '').includes('ndjson') && r.body) {
           // Streamed reply: show words as they arrive.
@@ -284,12 +309,18 @@
             h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Close', onclick: close }, icon('close'))),
           h('div', { class: 'ch-bar' }, sel, h('div', { class: 'ch-notes' })),
           h('div', { class: 'ch-body', 'aria-live': 'polite' }),
-          h('footer', { class: 'ch-foot' }, h('div', { class: 'ch-quota' }), h('div', { class: 'ch-comp' }, ta,
+          h('footer', { class: 'ch-foot' }, h('div', { class: 'ch-quota' }), h('div', { class: 'ch-docs', hidden: true }), h('div', { class: 'ch-comp' }, ta,
             h('div', { class: 'ch-row' },
+              D ? h('button', { type: 'button', class: 'icon-btn ch-attach', 'aria-label': 'Attach documents', title: D.canReadOffice ? 'Attach PDF, Word, Excel or text files' : 'Attach text or CSV files (PDF, Word and Excel in the desktop app)', onclick: () => D.pick().then(attach) }, icon('clip')) : null,
               h('button', { type: 'button', class: 'ch-model-btn', 'aria-haspopup': 'menu', 'aria-label': 'Choose a model', onclick: (e) => modelMenu(e.currentTarget) }, h('span', { class: 'ch-model-name' }), icon('down')),
               h('button', { type: 'button', class: 'ch-send', 'aria-label': 'Send', onclick: () => { const v = ta.value; ta.value = ''; grow(); send(v); } }, icon('chev')))),
-            h('small', null, 'Answers come from free AI models (Google Gemini, DeepSeek on NVIDIA, or Groq) unless you connect your own under the model menu, so do not share anything confidential. Research discussion, not advice.')));
+            h('small', null, 'Answers come from free AI models (Google Gemini, DeepSeek on NVIDIA, or Groq) unless you connect your own under the model menu, so do not share anything confidential. Attached documents are read on this device and sent only with your messages. Research discussion, not advice.')));
         document.body.append(panel);
+        if (D) {
+          panel.addEventListener('dragover', (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); panel.classList.add('drop'); } });
+          panel.addEventListener('dragleave', (e) => { if (e.target === panel) panel.classList.remove('drop'); });
+          panel.addEventListener('drop', (e) => { e.preventDefault(); panel.classList.remove('drop'); D.fromDrop(e.dataTransfer).then(attach); });
+        }
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel && panel.classList.contains('open') && !document.querySelector('.win')) close(); });
       }
       panel.classList.add('open');
@@ -317,6 +348,7 @@
           ns.map((n) => h('div', { class: 'yv-note' }, h('p', null, n.text), h('small', null, new Date(n.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })), h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Delete note', onclick: () => delNote(t, n.id) }, icon('close')))),
           ds.map((d) => h('div', { class: 'yv-note disp' }, h('p', null, `${E.DRIVER_META[d.driver].label}: ${d.from} → ${d.to} ${E.DRIVER_META[d.driver].unit}${d.note ? '. ' + d.note : ''}`), h('small', null, 'Dispute'), h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Withdraw dispute', onclick: () => { state.disputes = state.disputes.filter((x) => x !== d); kit.save(); kit.render(); } }, icon('close'))))) : null);
     }
-    return { open, close, fab, viewPrompt, notesOf, notesAll, delNote, contextFor, refreshQuota, quota: () => quota };
+    function openWithDocs() { open(ctxT); if (D) D.pick().then(attach); }
+    return { open, openWithDocs, close, fab, viewPrompt, notesOf, notesAll, delNote, contextFor, refreshQuota, quota: () => quota };
   };
 })();
