@@ -8,6 +8,9 @@ const path = require('path');
 const fs = require('fs');
 const http = require('http');
 const { extractFile } = require('./extract');
+const mcp = require('./mcp');
+let autoUpdater = null;
+try { ({ autoUpdater } = require('electron-updater')); } catch (e) { /* development run */ }
 
 const API_BASE = (process.env.MOAT_API_BASE || 'https://portfolio-monitor.jagannadh-rao22.workers.dev').replace(/\/$/, '');
 const ORIGIN = 'app://moat';
@@ -25,7 +28,22 @@ const userFile = (n) => path.join(app.getPath('userData'), n);
 const readJson = (n, d) => { try { return JSON.parse(fs.readFileSync(userFile(n), 'utf8')); } catch (e) { return d; } };
 const writeJson = (n, v) => { try { fs.mkdirSync(app.getPath('userData'), { recursive: true }); fs.writeFileSync(userFile(n), JSON.stringify(v)); } catch (e) { /* ignore */ } };
 
-/* ---------- app:// : local pages, /api relayed to the server ---------- */
+/* ---------- app:// : pages, /api relayed to the server ----------
+   Pages come from the live server when it says this version of the app can use them (desktop-web.json), so most
+   changes reach everyone the next time they open the app; otherwise, and offline, the copy inside the app is used. */
+let liveWeb = false;
+const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+async function decideLiveWeb() {
+  if (process.env.MOAT_BUNDLED_ONLY) return false;
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3000);
+    const r = await net.fetch(API_BASE + '/desktop-web.json', { signal: ctl.signal, cache: 'no-store' });
+    clearTimeout(t);
+    if (!r.ok) return false;
+    const j = await r.json();
+    return !!(j && j.live !== false && cmpVer(app.getVersion(), j.minShell || '0.0.0') >= 0);
+  } catch (e) { return false; }
+}
 async function handle(req) {
   const u = new URL(req.url);
   if (u.pathname.startsWith('/api/')) {
@@ -39,6 +57,12 @@ async function handle(req) {
   }
   let rel = decodeURIComponent(u.pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
+  if (liveWeb && !/(^|\/)sw\.js$/.test(rel)) {
+    try {
+      const r = await net.fetch(API_BASE + rel, { cache: 'no-cache' });
+      if (r.ok) return new Response(await r.arrayBuffer(), { status: 200, headers: { 'content-type': TYPES[path.extname(rel).toLowerCase()] || r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'no-cache' } });
+    } catch (e) { /* offline: fall through to the bundled copy */ }
+  }
   const file = path.normalize(path.join(WEB, rel));
   if (!file.startsWith(WEB)) return new Response('Forbidden', { status: 403 });
   try {
@@ -134,9 +158,37 @@ ipcMain.handle('desktop:secret-get', (e, k) => {
   try { return safeStorage.decryptString(Buffer.from(v, 'base64')); } catch (x) { return null; }
 });
 
+// Custom tool servers (MCP). The page never sees commands' secrets; it gets names, tools and status.
+ipcMain.handle('mcp:list', () => mcp.list());
+ipcMain.handle('mcp:save', (e, s) => mcp.save(s));
+ipcMain.handle('mcp:remove', (e, id) => mcp.remove(id));
+ipcMain.handle('mcp:enable', (e, id, on) => mcp.setEnabled(id, on));
+ipcMain.handle('mcp:allow', (e, id, tool, on) => mcp.setAllow(id, tool, on));
+ipcMain.handle('mcp:test', (e, id) => mcp.test(id));
+ipcMain.handle('mcp:tools', () => mcp.tools());
+ipcMain.handle('mcp:call', (e, serverId, tool, args) => mcp.call(serverId, tool, args));
+app.on('before-quit', () => { mcp.shutdown(); });
+
+/* ---------- automatic updates (GitHub Releases) ---------- */
+let updateReady = null;
+function setupUpdates() {
+  if (!autoUpdater || !app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-downloaded', (info) => { updateReady = info.version; if (win) win.webContents.send('desktop:update', { version: info.version }); });
+  autoUpdater.on('error', () => { /* offline or no release yet: try again later */ });
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 8000);
+  setInterval(check, 4 * 60 * 60 * 1000);
+}
+ipcMain.handle('desktop:update-status', () => ({ ready: updateReady, version: app.getVersion() }));
+ipcMain.handle('desktop:update-install', () => { if (updateReady && autoUpdater) { setImmediate(() => autoUpdater.quitAndInstall(false, true)); return true; } return false; });
+
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   protocol.handle('app', handle);
+  liveWeb = await decideLiveWeb();
+  setupUpdates();
   // The pages may only talk to the app itself and to the AI providers a user connects.
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'clipboard-sanitized-write'));
   menu();

@@ -4,10 +4,11 @@
    except as part of a chat message the user sends. */
 (function () {
   'use strict';
-  const DB = 'moat-docs', ST = 'docs';
+  // One library per signed-in account on this device.
+  const DB = () => 'moat-docs' + ((window.UI && UI.store.account() && UI.store.account().id) ? '-' + UI.store.account().id : ''), ST = 'docs';
   let dbp = null, cache = null;
   const open = () => dbp || (dbp = new Promise((res, rej) => {
-    const r = indexedDB.open(DB, 1);
+    const r = indexedDB.open(DB(), 1);
     r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'id' });
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);

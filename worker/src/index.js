@@ -412,11 +412,23 @@ export async function chat(request, env, f = fetch, cache = null) {
 }
 export const _chatTest = { reset: () => { cool.clear(); Object.keys(picks).forEach((k) => delete picks[k]); } };
 
+import { Accounts, makeAccounts, route as authRoute } from './accounts.js';
+export { Accounts };
+const memStore = new Map();
+const memAccounts = makeAccounts({ get: async (k) => memStore.get(k), put: async (k, v) => { memStore.set(k, structuredClone(v)); }, delete: async (k) => { memStore.delete(k); } });
+export const _authTest = { reset: () => memStore.clear() };
+
 export async function handle(request, env, ctx, f = fetch, cache = (typeof caches !== 'undefined' ? caches.default : null)) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith('/api/')) {
     if (!env.ASSETS) return new Response('not found', { status: 404 });
     return env.ASSETS.fetch(request);
+  }
+  if (url.pathname.startsWith('/api/auth/')) {
+    try {
+      if (env.ACCOUNTS) return await env.ACCOUNTS.get(env.ACCOUNTS.idFromName('global')).fetch(request);
+      return await authRoute(request, memAccounts);
+    } catch (e) { return json({ error: 'Accounts are unavailable right now.', detail: String(e && e.message || e) }, 503); }
   }
   if (url.pathname === '/api/chat/status') return await chatStatus(env);
   if (url.pathname === '/api/chat') {

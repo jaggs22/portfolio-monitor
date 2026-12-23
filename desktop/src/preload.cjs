@@ -20,6 +20,21 @@ contextBridge.exposeInMainWorld('desktop', {
   secretSet: (k, v) => ipcRenderer.invoke('desktop:secret-set', k, v),
   secretGet: (k) => ipcRenderer.invoke('desktop:secret-get', k),
   apiBase: () => ipcRenderer.invoke('desktop:api-base'),
+  mcp: {
+    list: () => ipcRenderer.invoke('mcp:list'),
+    save: (s) => ipcRenderer.invoke('mcp:save', s),
+    remove: (id) => ipcRenderer.invoke('mcp:remove', id),
+    enable: (id, on) => ipcRenderer.invoke('mcp:enable', id, on),
+    allow: (id, tool, on) => ipcRenderer.invoke('mcp:allow', id, tool, on),
+    test: (id) => ipcRenderer.invoke('mcp:test', id),
+    tools: () => ipcRenderer.invoke('mcp:tools'),
+    call: (serverId, tool, args) => ipcRenderer.invoke('mcp:call', serverId, tool, args)
+  },
+  updates: {
+    status: () => ipcRenderer.invoke('desktop:update-status'),
+    install: () => ipcRenderer.invoke('desktop:update-install'),
+    onReady: (cb) => ipcRenderer.on('desktop:update', (e, info) => cb(info))
+  },
   onMenu: (cb) => ipcRenderer.on('desktop:menu', (e, what) => cb(what))
 });
 

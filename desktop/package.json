@@ -8,7 +8,8 @@
     "prepare-web": "node scripts/copy-web.js",
     "dist:win": "npm run prepare-web && electron-builder --win nsis --x64",
     "dist:mac": "npm run prepare-web && electron-builder --mac dmg",
-    "dist:linux": "npm run prepare-web && electron-builder --linux AppImage"
+    "dist:linux": "npm run prepare-web && electron-builder --linux AppImage",
+    "release:win": "npm run prepare-web && electron-builder --win nsis --x64 --publish always"
   },
   "author": "Jagannadh Rao Vijapurapu",
   "devDependencies": {
@@ -16,6 +17,8 @@
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "electron-updater": "^6.8.11",
     "mammoth": "^1.13.1",
     "pdfjs-dist": "^6.5.438",
     "xlsx": "^0.18.5"
@@ -73,6 +76,14 @@
         "AppImage"
       ],
       "category": "Office"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "jaggs22",
+        "repo": "portfolio-monitor",
+        "releaseType": "release"
+      }
+    ]
   }
 }

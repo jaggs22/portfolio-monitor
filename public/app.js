@@ -103,22 +103,8 @@
   const userName = () => store.user() || '';
   const initial = () => (userName().trim()[0] || '?').toUpperCase();
   const workspaceName = () => (userName() ? `${userName()}'s workspace` : 'Your workspace');
-  /* Sign-in: a username only, no password. It names the workspace and keeps each person's data separate on this device. */
-  function gate() {
-    const inp = h('input', { type: 'text', class: 'gate-in', placeholder: 'Enter your name', autocomplete: 'given-name', autocapitalize: 'words', maxlength: '40', 'aria-label': 'Your name' });
-    const go2 = () => { if (store.signIn(inp.value)) location.reload(); else inp.focus(); };
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go2(); });
-    const view = h('div', { class: 'gate' }, h('div', { class: 'gate-card' },
-      UI.logo('gate-mark'),
-      h('h1', null, CFG.appName || 'Moat Monitor'),
-      h('p', { class: 'gate-sub' }, 'AI Native Equity Research'),
-      h('label', { class: 'gate-q' }, 'What should we call you?'),
-      inp,
-      btn('Continue', go2, 'primary'),
-      h('p', { class: 'gate-note' }, 'No password. Your name labels your workspace and keeps your book separate from anyone else on this device.')));
-    $('#app').replaceChildren(view);
-    setTimeout(() => inp.focus(), 50);
-  }
+  /* Sign-in: accounts with full name, email and password (auth.js). */
+  function gate(mode) { window.Auth.gate($('#app'), mode); }
   function tabbar(r) {
     return h('nav', { class: 'tabbar', 'aria-label': 'Main' }, NAV.map(([id, path, label, ic]) => h('a', { href: '#/' + path, 'aria-current': r.page === id || (id === 'coverage' && r.page === 'company') ? 'page' : null }, icon(ic), label)));
   }
@@ -150,11 +136,13 @@
       window.MoatInstall && window.MoatInstall.available() ? item('ext', 'Install the app', () => window.MoatInstall.open()) : null,
       item(isDark() ? 'sun' : 'moon', isDark() ? 'Light mode' : 'Dark mode', () => { applyTheme(isDark() ? 'light' : 'dark'); render(); }),
       item('view', 'Your view and disputes', () => go('view')),
+      window.MCPUI && window.MCPUI.available ? item('key', 'Your tools (MCP)', () => window.MCPUI.open()) : null,
       h('hr'),
       item('news', 'How this works', helpWin),
       item('ext', 'Send feedback', sendFeedback),
       h('hr'),
-      item('view', 'Switch user', () => { store.signOut(); location.reload(); }));
+      item('view', 'Your profile', () => window.Auth.profile()),
+      item('ext', 'Sign out', () => window.Auth.signOut()));
 
     document.body.append(pop);
     const top = r.bottom + 6 + pop.offsetHeight > innerHeight ? r.top - pop.offsetHeight - 6 : r.bottom + 6;
@@ -622,9 +610,22 @@
   const OB = window.makeOnboard({ state, nameOf, go, render: () => render() });
   const CHAT = window.makeChat({ state, nameOf, CO, go, save, render: () => render(), onQuota: (q) => { llmQ = q; paintUsage(); } });
   if (window.desktop && window.desktop.onMenu) window.desktop.onMenu((what) => { if (what === 'open-document') CHAT.openWithDocs(); });
+  /* Desktop app: when a new version has downloaded in the background, offer a one-click restart. */
+  if (window.desktop && window.desktop.updates) {
+    const offer = (info) => {
+      if (!info || document.querySelector('.upd-bar')) return;
+      document.body.append(h('div', { class: 'upd-bar', role: 'status' }, h('span', null, `Moat Monitor ${info.version} is ready.`),
+        btn('Restart to update', () => window.desktop.updates.install(), 'small primary'),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Later', onclick: (e) => e.currentTarget.parentNode.remove() }, icon('close'))));
+    };
+    window.desktop.updates.onReady(offer);
+    window.desktop.updates.status().then((s) => { if (s && s.ready) offer({ version: s.ready }); }).catch(() => {});
+  }
 
   async function init() {
-    if (!store.user()) { gate(); return; }
+    if (!store.account()) { gate(); return; }
+    // Re-check the session in the background; an expired or revoked one goes back to sign-in.
+    window.Auth.check().then((st) => { if (st === 'signed-out') location.reload(); });
     lastRoute = route();
     render();
     await loadData();

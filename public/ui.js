@@ -155,35 +155,44 @@
   /* ---------- storage ---------- */
   /* Device storage. Each username on a device gets its own holdings, disputes and peer choices: data keys are
      stored under u:<name>:<key>. The theme and the current username are device-wide. */
-  const GLOBAL = new Set(['theme', 'user', 'legacy_owner']);
+  const GLOBAL = new Set(['theme', 'user', 'legacy_owner', 'account', 'auth_token']);
   const raw = {
     get(k, fb) { try { const v = localStorage.getItem(k); return v === null ? fb : JSON.parse(v); } catch (e) { return fb; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
   };
   const userSlug = (n) => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  const scoped = (k) => { if (GLOBAL.has(k)) return k; const u = raw.get('user', null); return u ? `u:${userSlug(u)}:${k}` : k; };
+  /* Each signed-in account keeps its own holdings, notes, disputes and settings on this device, under u:<account id>:<key>. */
+  const scoped = (k) => {
+    if (GLOBAL.has(k)) return k;
+    const a = raw.get('account', null);
+    if (a && a.id) return `u:${a.id}:${k}`;
+    const u = raw.get('user', null);
+    return u ? `u:${userSlug(u)}:${k}` : k;
+  };
+  const keysOf = (prefix) => { try { return Object.keys(localStorage).filter((k) => k.startsWith(prefix)); } catch (e) { return []; } };
   const store = {
     get: (k, fb) => raw.get(scoped(k), fb),
     set: (k, v) => raw.set(scoped(k), v),
-    user: () => raw.get('user', null),
-    /* Sign in on this device. The first person to sign in inherits anything saved before usernames existed. */
-    signIn(name) {
-      const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
-      if (!n) return false;
-      raw.set('user', n);
-      if (!raw.get('legacy_owner', null)) {
-        raw.set('legacy_owner', userSlug(n));
-        try {
-          Object.keys(localStorage).filter((k) => !k.startsWith('u:') && !GLOBAL.has(k)).forEach((k) => {
-            const dest = `u:${userSlug(n)}:${k}`;
-            if (localStorage.getItem(dest) === null) localStorage.setItem(dest, localStorage.getItem(k));
-          });
-        } catch (e) { /* storage unavailable */ }
-      }
-      return true;
+    account: () => raw.get('account', null),
+    token: () => raw.get('auth_token', null),
+    user: () => { const a = raw.get('account', null); return a ? a.fullName : null; },
+    /* After a sign-in. The first time an account signs in on this device, it takes over the workspace saved here
+       under the old name-only sign-in (the one matching its name, or the only one there is). */
+    signIn(account, token) {
+      raw.set('account', account);
+      raw.set('auth_token', token);
+      const mine = `u:${account.id}:`;
+      if (keysOf(mine).length) return;
+      const legacy = Array.from(new Set(keysOf('u:').filter((k) => !/^u:u_/.test(k)).map((k) => k.split(':')[1])));
+      const first = userSlug(account.fullName).split(' ')[0];
+      const pick = legacy.find((n) => n === userSlug(account.fullName)) || legacy.find((n) => n === first) || (legacy.length === 1 ? legacy[0] : null);
+      if (!pick || raw.get('claimed:' + pick, false)) return;
+      keysOf(`u:${pick}:`).forEach((k) => { try { localStorage.setItem(mine + k.slice(`u:${pick}:`.length), localStorage.getItem(k)); } catch (e) { /* full */ } });
+      raw.set('claimed:' + pick, account.id);
     },
-    signOut() { raw.del('user'); }
+    updateAccount(account) { raw.set('account', account); },
+    signOut() { raw.del('account'); raw.del('auth_token'); raw.del('user'); }
   };
 
   /* ---------- theme ---------- */

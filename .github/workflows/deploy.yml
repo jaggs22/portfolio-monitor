@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Tests
-        run: node test/engine.test.js && node test/fin.test.js && node test/worker.test.mjs
+        run: node test/engine.test.js && node test/fin.test.js && node test/worker.test.mjs && node test/auth.test.mjs
       - name: Install Wrangler 4 from package.json
         run: npm install --no-audit --no-fund
       - name: Deploy to Cloudflare (retries on rate limits)
