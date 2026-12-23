@@ -18,6 +18,9 @@ AXES = {
     "ProductOrServiceAxis": "product",
     "StatementGeographicalAxis": "geography",
     "SegmentGeographicalAxis": "geography",
+    # Some groups (NextEra: FPL and NextEra Energy Resources) tag their businesses only by legal entity. Used only when
+    # no business-segment axis is tagged, and only when the entities split revenue without overlap.
+    "LegalEntityAxis": "segment",
 }
 REVENUE = ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
            "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet", "SalesRevenueGoodsNet"]
@@ -158,11 +161,30 @@ def _total(facts, concept, window):
     return None
 
 
+def _split(rows, total, tol=0.02):
+    """Entities that add up to the group without overlap (drops a holding company that consolidates the others)."""
+    import itertools
+    xs = [r for r in rows if r["revenue"] > 0][:12]
+    if not total:
+        return []
+    best = None
+    for n in range(len(xs), 1, -1):
+        for sub in itertools.combinations(xs, n):
+            err = abs(sum(r["revenue"] for r in sub) - total) / total
+            if err <= tol and (best is None or err < best[0]):
+                best = (err, sub)
+        if best:
+            break
+    return list(best[1]) if best else []
+
+
 def build_views(facts, quarterly=True, ytd=False):
     """One view per axis that has revenue for at least two members. quarterly picks ~3-month windows, ytd the
     6- or 9-month window of a 10-Q, otherwise ~12-month windows."""
     lo, hi = (80, 100) if quarterly else (170, 285) if ytd else (350, 380)
     axes_present = {a for f in facts for a in f["dims"] if a in AXES}
+    if "StatementBusinessSegmentsAxis" in axes_present:
+        axes_present.discard("LegalEntityAxis")
     views = []
     for axis in sorted(axes_present, key=lambda a: list(AXES).index(a)):
         rc = _pick_concept(facts, REVENUE, CUSTOM_REV, axis)
@@ -196,6 +218,10 @@ def build_views(facts, quarterly=True, ytd=False):
                 "da": round(da[m] / 1e6, 1) if m in da else None,
                 "ebitda": round((p + da[m]) / 1e6, 1) if p is not None and m in da else None,
             })
+        if axis == "LegalEntityAxis":
+            rows = _split(rows, round(total / 1e6, 1) if total else None)
+            if len(rows) < 2:
+                continue
         views.append({
             "axis": axis, "kind": AXES[axis], "period": {"start": cur[0], "end": cur[1]},
             "prior": {"start": pri[0], "end": pri[1]} if pri else None,
