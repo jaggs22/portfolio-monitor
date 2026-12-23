@@ -282,6 +282,70 @@
     if (!Object.keys(prices).length) out.move = null;
     return out;
   }
+  /* ---------- stock ranker (ranker.js does the maths) ---------- */
+  const RK = window.Ranker;
+  const rk = { data: {}, cons: undefined, loading: false };
+  function rankerLoad(tickers) {
+    if (rk.cons === undefined) { rk.cons = null; D.get('consensus').then((r) => { rk.cons = r.data || { tickers: {} }; render(true); }); }
+    tickers.forEach((t) => {
+      if (rk.data[t]) return;
+      rk.data[t] = { ticker: t, f: undefined, hist: undefined };
+      D.get('fundamentals', t).then((r) => { rk.data[t].f = r.data; render(true); });
+      D.get('history', t).then((r) => { rk.data[t].hist = r.data; render(true); });
+    });
+  }
+  function rankerCfg() {
+    const c = store.get('ranker', null) || {};
+    return { universe: c.universe || 'book', picks: (c.picks && c.picks.length ? c.picks : [{ metric: 'fcfm', period: '3', weight: 1 }, { metric: 'roe', period: '3', weight: 1 }, { metric: 'revg', period: '3', weight: 1 }]) };
+  }
+  function rankerSection(held) {
+    const cfg = rankerCfg();
+    const universe = cfg.universe === 'book' && held.length >= 2 ? held : CORE;
+    rankerLoad(CORE);
+    const data = universe.map((t) => Object.assign({}, rk.data[t], { cons: rk.cons && rk.cons.tickers ? rk.cons.tickers[t] : null }));
+    const pending = data.some((d) => d.f === undefined || d.hist === undefined) || rk.cons === null;
+    const setCfg = (c) => { store.set('ranker', c); render(true); };
+    const picks = cfg.picks.filter((p) => RK.METRICS[p.metric]);
+    // keep every pick's period valid for the data we have
+    picks.forEach((p) => { const o = RK.periodOptions(p.metric, data); if (o.length && !o.some((x) => x[0] === p.period)) p.period = o.find((x) => x[0] === '3' || x[0] === '3y' || x[0] === '3m') ? o.find((x) => x[0] === '3' || x[0] === '3y' || x[0] === '3m')[0] : o[o.length - 1][0]; });
+    const used = new Set(picks.map((p) => p.metric));
+    const fmtV = (v) => (v == null ? '–' : fmt.spct(v, 1).replace('+', v > 0 ? '+' : ''));
+    const pickRow = (p, i) => {
+      const opts = RK.periodOptions(p.metric, data);
+      return h('div', { class: 'rk-pick' },
+        h('b', null, RK.METRICS[p.metric].label),
+        h('select', { class: 'sel', 'aria-label': RK.METRICS[p.metric].label + ' period', onchange: (e) => { picks[i].period = e.target.value; setCfg({ universe: cfg.universe, picks }); } },
+          opts.length ? opts.map(([k, n]) => h('option', { value: k, selected: k === p.period ? '' : null }, n)) : h('option', null, pending ? 'Loading…' : 'No data yet')),
+        h('select', { class: 'sel', 'aria-label': 'Weight', title: 'Weight in the composite score', onchange: (e) => { picks[i].weight = +e.target.value; setCfg({ universe: cfg.universe, picks }); } },
+          [1, 2, 3].map((w) => h('option', { value: String(w), selected: (p.weight || 1) === w ? '' : null }, `Weight ${w}x`))),
+        picks.length > 1 ? h('button', { type: 'button', class: 'btn small ghost', 'aria-label': 'Remove ' + RK.METRICS[p.metric].label, onclick: () => setCfg({ universe: cfg.universe, picks: picks.filter((_, j) => j !== i) }) }, '×') : null);
+    };
+    const addable = Object.keys(RK.METRICS).filter((m) => !used.has(m));
+    const result = pending && !data.some((d) => d.f) ? null : RK.rank(picks, data);
+    const table = result ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl rk' },
+      h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Company'), picks.map((p) => h('th', null, RK.METRICS[p.metric].short)), h('th', null, 'Score'))),
+      h('tbody', null,
+        result.ranked.map((x, i) => h('tr', { class: 'rk-row', onclick: () => go('c/' + x.ticker), style: { cursor: 'pointer' } },
+          h('td', null, String(i + 1)), h('th', { scope: 'row' }, nameOf(x.ticker), h('span', { class: 'muted small' }, ' ' + x.ticker)),
+          picks.map((p) => { const c = x.cells[p.metric]; return h('td', { title: c.basis + ` · percentile ${Math.round(c.score)}` }, h('div', null, fmtV(c.v)), h('div', { class: 'rk-bar' }, h('i', { style: { width: Math.max(3, c.score) + '%' } }))); }),
+          h('td', null, h('b', null, Math.round(x.score))))),
+        result.unranked.map((x) => h('tr', { class: 'rk-un' }, h('td', null, '–'), h('th', { scope: 'row' }, nameOf(x.ticker)),
+          h('td', { colspan: String(picks.length + 1), class: 'small muted' }, (rk.data[x.ticker] && (rk.data[x.ticker].f === undefined || rk.data[x.ticker].hist === undefined)) ? 'Loading…' : 'Not ranked: ' + (x.bank && x.missing.includes('FCF margin') ? 'free cash flow is not meaningful for a bank' + (x.missing.length > 1 ? '; no ' + x.missing.filter((m) => m !== 'FCF margin').join(', ').toLowerCase() + ' for this period' : '') : 'no ' + x.missing.join(', ').toLowerCase() + ' for this period')))))))
+      : empty('Loading the statements for every name…');
+    const tsrPick = picks.find((p) => p.metric === 'tsr'), consPick = picks.find((p) => p.metric === 'cons');
+    const notes = ['Each metric is scored by percentile among the names ranked (100 = best), and the score is the weighted average. Tap a row for the company; hover a figure for its exact period.'];
+    if (consPick) notes.push('Consensus EPS change is for the current fiscal year. Yahoo publishes 90 days of history; the pipeline stores a point every day, so longer periods appear as the archive grows.');
+    if (tsrPick) notes.push('TSR uses dividend-adjusted prices, annualised for a year or more. Statements: SEC filings (GAAP).');
+    return h('section', null,
+      h('div', { class: 'sec-head' }, h('h2', null, [icon('rank'), ' Stock ranker']),
+        seg([['book', 'Your book'], ['all', 'All coverage']], held.length >= 2 ? cfg.universe : 'all', (u) => setCfg({ universe: u, picks }), 'Universe')),
+      h('div', { class: 'card pad rk-card' },
+        h('div', { class: 'rk-picks' }, picks.map(pickRow),
+          addable.length ? h('select', { class: 'sel', 'aria-label': 'Add a metric', onchange: (e) => { if (!e.target.value) return; const m = e.target.value; const o = RK.periodOptions(m, data); setCfg({ universe: cfg.universe, picks: picks.concat([{ metric: m, period: (o.find((x) => ['3', '3y', '3m'].includes(x[0])) || o[o.length - 1] || ['ttm'])[0], weight: 1 }]) }); } },
+            h('option', { value: '' }, '+ Add a metric'), addable.map((m) => h('option', { value: m }, RK.METRICS[m].label))) : null),
+        table, note(notes.join(' '))));
+  }
+
   function book() {
     const pm = portfolioMove();
     const today = new Date();
@@ -298,6 +362,8 @@
     const held = L.cleanHoldings(state.holdings).filter((x) => x.weight > 0).sort((a, b) => b.weight - a.weight).map((x) => x.ticker).filter((t) => CORE.includes(t));
     out.push(h('section', null, h('div', { class: 'sec-head' }, h('h2', null, held.length ? 'Your holdings: the call' : 'The call'), h('a', { href: '#/coverage' }, 'All coverage')),
       h('div', { class: 'cos' }, (held.length ? held : CORE.slice(0, 3)).map((t) => coCard(t)))));
+
+    out.push(rankerSection(held));
 
     // this week
     const events = [];

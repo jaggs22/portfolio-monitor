@@ -106,6 +106,12 @@ def job_history(http, stooq_http, out, tickers=None, now=None, job="history"):
             continue
         doc = history.build_history(bars)
         doc.update({"ticker": sym, "asof": iso(now), "source": source})
+        try:  # full listing history, monthly, for long-period total shareholder return
+            mo = history.monthly_series(yahoo.fetch_chart(http, sym, "max", "1mo")["bars"])
+            if len(mo) >= 12:
+                doc["monthly"] = mo
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{sym} yahoo monthly: {e}")
         write_json(Path(out) / "history" / f"{sym}.json", doc)
         done += 1
     record(out, job, done > 0, errors, done, now)
@@ -144,6 +150,8 @@ def job_fundamentals(sec_http, yf_fetch, out, tickers=None, now=None, ciks=None)
             if sym in ciks:
                 facts = sec_http.json(sec.FACTS.format(cik=ciks[sym]))
                 stmt = sec.build_statements(facts)
+                stmt["annual"]["provenance"] = sec.provenance(facts, stmt)
+                stmt["meta"]["cik"] = ciks[sym]
                 if not stmt["annual"]["period_ends"] or "revenue" in stmt["meta"]["missing"] and "net_income" in stmt["meta"]["missing"]:
                     stmt = None
                     notes.append("SEC returned no usable history")
@@ -384,3 +392,106 @@ def job_baserates(sec_http, out, now=None, max_age_days=30, last_year=None):
         write_json(path, res)
     record(out, "baserates", ok, errors if not ok else [e for e in errors if "Revenues" in e or "NetIncome" in e], len(rev), now)
     return read_json(path)
+
+
+# ---------- consensus EPS revisions (all names) ----------
+def job_consensus(fetch, out, tickers=None, now=None):
+    """consensus.json: today's consensus EPS for the current and next fiscal year, Yahoo's 7/30/60/90-day trend and
+    revision counts, and a growing daily history so revisions can be measured over longer periods."""
+    from . import consensus as C
+    tickers = tickers or config.TICKERS
+    prev = read_json(Path(out) / "consensus.json", {}) or {}
+    names = dict(prev.get("tickers") or {})
+    today = dt.datetime.fromtimestamp(now or time.time(), dt.timezone.utc).date().isoformat()
+    errors, done = [], 0
+    for sym in tickers:
+        fund = read_json(Path(out) / "fundamentals" / f"{sym}.json", {}) or {}
+        ends = ((fund.get("annual") or {}).get("period_ends")) or []
+        labels = C.fy_labels(ends[-1] if ends else None)
+        if not labels:
+            errors.append(f"{sym}: no fiscal year end to label the estimates")
+            continue
+        try:
+            got, errs = fetch(sym)
+            errors.extend(errs)
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{sym}: {e}")
+            continue
+        trend = got.get("trend") or {}
+        if not trend:
+            continue
+        old = names.get(sym) or {}
+        hist = C.update_history(old.get("history"), today, labels, trend)
+        names[sym] = {"labels": labels, "trend": {k: {str(d): v for d, v in x.items()} for k, x in trend.items()},
+                      "revisions": got.get("revisions") or {}, "analysts": got.get("analysts") or {},
+                      "history": hist, "oldest_days": C.oldest_days(hist), "asof": iso(now)}
+        done += 1
+    doc = {"asof": iso(now), "source": "Yahoo Finance consensus EPS (eps_trend, eps_revisions) via yfinance; daily archive from the first run",
+           "method": C.__doc__.split("Pure functions")[0].strip(), "tickers": names}
+    write_json(Path(out) / "consensus.json", doc)
+    record(out, "consensus", done > 0, errors, done, now)
+    return done
+
+
+# ---------- downloadable Excel models ----------
+def _model_inputs(out, sym, research_dir=None):
+    research_dir = Path(research_dir or Path(__file__).resolve().parent.parent / "public" / "data" / "research")
+    fund = read_json(Path(out) / "fundamentals" / f"{sym}.json")
+    if not fund:
+        return None
+    quotes = read_json(Path(out) / "quotes.json", {}) or {}
+    market = read_json(Path(__file__).resolve().parent.parent / "public" / "data" / "market.json", {}) or {}
+    rates = dict(market.get("rates") or {})
+    tnx = ((quotes.get("markets_by_symbol") or {}).get("^TNX") or {})
+    if tnx.get("price") and 0.5 < tnx["price"] < 15:
+        when = dt.datetime.fromtimestamp(tnx["asof"], dt.timezone.utc).strftime("%d %b %Y") if tnx.get("asof") else ""
+        rates.update({"rf": round(tnx["price"], 3), "rf_src": f"US 10-year Treasury yield, Yahoo ^TNX, {when}"})
+    rates["erp_src"] = (rates.get("erp_src") or "") + (f" (as of {market.get('as_of')})" if market.get("as_of") else "")
+    peers = read_json(Path(out) / "peers" / f"{sym}.json", {}) or {}
+    prow = next((r for r in peers.get("rows") or [] if r.get("role") == "subject"), {}) or {}
+    prow = dict(prow, asof=peers.get("asof", ""))
+    return {"fund": fund, "seg": read_json(Path(out) / "segments" / f"{sym}.json", {}) or {}, "peer": prow,
+            "research": read_json(research_dir / f"{sym}.json", {}) or {}, "quote": (quotes.get("quotes") or {}).get(sym) or {},
+            "rates": rates, "consensus": read_json(Path(out) / "consensus.json", {}) or {},
+            "cik": ((market.get("stocks") or {}).get(sym) or {}).get("cik", "").lstrip("0")}
+
+
+def job_models(xlmodel, out, tickers=None, now=None, research_dir=None, recalc=True):
+    """models/<T>.xlsx per covered name, plus models/index.json (built time, method, value, gaps) for the app."""
+    from . import xlrecalc
+    tickers = tickers or config.TICKERS
+    idx = read_json(Path(out) / "models" / "index.json", {}) or {}
+    names = dict(idx.get("models") or {})
+    errors, done = [], 0
+    (Path(out) / "models").mkdir(parents=True, exist_ok=True)
+    for sym in tickers:
+        try:
+            d = _model_inputs(out, sym, research_dir)
+            if not d:
+                continue
+            d["asof"] = iso(now)
+            wb, summary = xlmodel.build(sym, d)
+            path = Path(out) / "models" / f"{sym}.xlsx"
+            wb.save(path)
+            check = xlrecalc.recalc(str(path)) if recalc else None
+            if check and check["errors"]:
+                errors.append(f"{sym} model: {len(check['errors'])} formula errors, first {check['errors'][:3]}")
+            vps = None
+            if check is not None:
+                from openpyxl import load_workbook
+                v = load_workbook(path, data_only=True)
+                sh, cell = summary["value_cell"].split("!")
+                vps = v[sh][cell.replace("$", "")].value
+                ex = xlmodel.extract(str(path), summary)
+                ex.update({"ticker": sym, "asof": iso(now)})
+                write_json(Path(out) / "models" / f"{sym}.json", ex)
+            names[sym] = {"asof": iso(now), "method": summary.get("method"), "value_per_share": round(vps, 2) if isinstance(vps, (int, float)) else None,
+                          "history": f"{summary['fy_hist'][0]}-{summary['fy_hist'][-1]}", "forecast": f"{summary['fy_fc'][0]}-{summary['fy_fc'][-1]}",
+                          "gaps": summary.get("gaps") or [], "needs_input": bool(summary.get("needs_input")), "bytes": path.stat().st_size, "recalculated": check is not None,
+                          "formula_errors": len(check["errors"]) if check else None}
+            done += 1
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{sym} model: {e}")
+    write_json(Path(out) / "models" / "index.json", {"asof": iso(now), "models": names}, compact=False)
+    record(out, "models", done > 0, errors, done, now)
+    return done

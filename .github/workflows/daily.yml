@@ -1,5 +1,5 @@
 name: daily
-# After the US close, and again before the open (fundamentals, news, management record, evidence).
+# After the US close, and again before the open (fundamentals, news, management record, evidence, consensus revisions, Excel models).
 on:
   schedule:
     - cron: "40 21 * * 1-5"
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   daily:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     permissions:
       contents: write
     steps:
@@ -21,6 +21,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: LibreOffice (recalculates the Excel models so phone previews show numbers)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-calc >/dev/null
       - name: Load current data branch
         run: scripts/fetch_data.sh
         env:

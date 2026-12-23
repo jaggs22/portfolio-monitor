@@ -1,0 +1,205 @@
+{
+ "asof": "2026-12-23T03:53:43Z",
+ "models": {
+  "V": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 333.39,
+   "history": "FY2017-FY2026",
+   "forecast": "FY2027-FY2036",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 71541,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "LIN": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 252.53,
+   "history": "FY2016-FY2025",
+   "forecast": "FY2026-FY2035",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 72448,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "LLY": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 969.57,
+   "history": "FY2016-FY2025",
+   "forecast": "FY2026-FY2035",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 74067,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "MU": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 432.38,
+   "history": "FY2017-FY2026",
+   "forecast": "FY2027-FY2036",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 73617,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "PG": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 144.83,
+   "history": "FY2017-FY2026",
+   "forecast": "FY2027-FY2036",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 70480,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "MSFT": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 433.27,
+   "history": "FY2017-FY2026",
+   "forecast": "FY2027-FY2036",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 74600,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "JPM": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "Residual income (tangible equity)",
+   "value_per_share": 315.58,
+   "history": "FY2016-FY2025",
+   "forecast": "FY2026-FY2035",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 58651,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "GOOGL": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 253.28,
+   "history": "FY2016-FY2025",
+   "forecast": "FY2026-FY2035",
+   "gaps": [
+    "Depreciation and amortisation is missing for recent years, so EBITDA and the unlevered cash flow understate add-backs: enter D&A % of revenue on the Assumptions sheet."
+   ],
+   "needs_input": false,
+   "bytes": 71005,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "WM": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 151.92,
+   "history": "FY2016-FY2025",
+   "forecast": "FY2026-FY2035",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 77957,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "COST": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 390.88,
+   "history": "FY2017-FY2026",
+   "forecast": "FY2027-FY2036",
+   "gaps": [
+    "No consensus revenue: the first two forecast years use the three-year revenue CAGR instead."
+   ],
+   "needs_input": false,
+   "bytes": 69261,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "KO": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 46.07,
+   "history": "FY2016-FY2025",
+   "forecast": "FY2026-FY2035",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 72349,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "AMZN": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 80.45,
+   "history": "FY2022-FY2025",
+   "forecast": "FY2026-FY2035",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 65954,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "XOM": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 97.35,
+   "history": "FY2022-FY2025",
+   "forecast": "FY2026-FY2035",
+   "gaps": [
+    "Depreciation and amortisation is missing for the latest fiscal year, so the cash flow omits a large add-back. Enter D&A % of revenue on the Assumptions sheet before using the valuation."
+   ],
+   "needs_input": true,
+   "bytes": 52607,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "NEE": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 59.83,
+   "history": "FY2016-FY2025",
+   "forecast": "FY2026-FY2035",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 67851,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "AMT": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 97.65,
+   "history": "FY2016-FY2025",
+   "forecast": "FY2026-FY2035",
+   "gaps": [],
+   "needs_input": false,
+   "bytes": 70952,
+   "recalculated": true,
+   "formula_errors": 0
+  },
+  "RYCEY": {
+   "asof": "2026-12-23T03:53:43Z",
+   "method": "DCF (unlevered FCF, WACC)",
+   "value_per_share": 10.18,
+   "history": "FY2022-FY2025",
+   "forecast": "FY2026-FY2035",
+   "gaps": [
+    "Rolls-Royce reports in GBP under IFRS, half-yearly. Figures are the company's statutory results converted to USD at one rate; the ADR represents one ordinary share."
+   ],
+   "needs_input": false,
+   "bytes": 55957,
+   "recalculated": true,
+   "formula_errors": 0
+  }
+ }
+}

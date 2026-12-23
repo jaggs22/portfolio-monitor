@@ -238,3 +238,33 @@ def test_quotes_fall_back_to_stooq_when_yahoo_refuses(tmp_path):
     doc = jobs.job_quotes(Refuse(), tmp_path, ["V"], 1760000000, Stooq())
     q = doc["quotes"]["V"]
     assert q["provider"] == "stooq" and q["price"] == 11 and round(q["pct"], 1) == 10.0 and q["state"] == "CLOSED"
+
+
+def test_ttm_disclosures_in_10q_are_not_fiscal_years():
+    """Amazon-style 10-Qs carry trailing-twelve-month cash flow columns; they must not become annual periods."""
+    from pipeline.tests.fixtures import fact
+    facts = facts_company()
+    cfo = facts["facts"]["us-gaap"]["NetCashProvidedByUsedInOperatingActivities"]["units"]["USD"]
+    cfo += [fact("2024-10-01", "2025-09-30", 55e6, "2025-11-01", "10-Q"), fact("2025-04-01", "2026-03-31", 61e6, "2026-05-01", "10-Q")]
+    st = sec.build_statements(facts)
+    assert st["annual"]["period_ends"] == ["2024-12-31", "2025-12-31"]
+    assert st["annual"]["rows"]["cfo"] == [50.0, 58.0]
+
+
+def test_provenance_names_tag_and_filing():
+    facts = facts_company()
+    st = sec.build_statements(facts)
+    prov = sec.provenance(facts, st)
+    assert prov["revenue"][1]["tag"] == "us-gaap:Revenues" and prov["revenue"][1]["form"] == "10-K"
+    assert prov["total_assets"][0]["filed"] == "2025-02-20"
+    assert "op_income" not in prov
+
+
+def test_history_keeps_adjusted_close_and_monthly():
+    doc = chart_response([10.0 + i for i in range(40)], prev=9.0)
+    doc["chart"]["result"][0]["indicators"]["adjclose"] = [{"adjclose": [9.5 + i for i in range(40)]}]
+    bars = yahoo.parse_chart(doc)["bars"]
+    h = history.build_history(bars)
+    assert len(h["bars"][0]) == 7 and h["bars"][0][6] == 9.5
+    mo = history.monthly_series(bars)
+    assert mo[0] == [bars[0][0], 10.0, 9.5] and len(mo) == 40

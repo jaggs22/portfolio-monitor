@@ -163,6 +163,17 @@ def stats_from_bars(bars):
 
 
 def build_history(bars):
-    """The published history product: compact bars plus stats."""
+    """The published history product: compact bars plus stats. A seventh column, when Yahoo sends it, is the close
+    adjusted for dividends and splits, which total shareholder return needs."""
     stats = stats_from_bars(bars)
-    return {"bars": [[round(x, 4) if isinstance(x, float) else x for x in b[:6]] for b in bars], "stats": stats}
+    return {"bars": [[round(x, 4) if isinstance(x, float) else x for x in b[:7]] for b in bars], "stats": stats}
+
+
+def monthly_series(bars):
+    """[[t, close, adj_close]] from monthly Yahoo bars over the full listing history (adj is None if not sent)."""
+    out = []
+    for b in bars:
+        if b[4] is None:
+            continue
+        out.append([b[0], round(b[4], 4), round(b[6], 4) if len(b) > 6 and b[6] is not None else None])
+    return out

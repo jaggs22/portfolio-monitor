@@ -37,6 +37,15 @@ assert.equal(calls.length, before, 'second call served from edge cache');
 
 r = await get('/api/history/V'); assert.equal(r.status, 200);
 r = await get('/api/history/NOPE'); assert.equal(r.status, 404);
+files['models/index.json'] = { asof: 'T', models: { V: { method: 'DCF' } } };
+r = await get('/api/models'); assert.equal(r.status, 200); assert.equal((await r.json()).models.V.method, 'DCF');
+files['models/V.xlsx'] = 'PK-binary';
+r = await get('/api/model/V'); assert.equal(r.status, 200);
+assert.ok(r.headers.get('content-type').includes('spreadsheetml'), 'xlsx served with its own type');
+assert.ok(r.headers.get('content-disposition').includes('attachment'));
+r = await get('/api/model/V.xlsx'); assert.equal(r.status, 200);
+r = await get('/api/model/ZZZ'); assert.equal(r.status, 404);
+r = await get('/api/model/bad%2F..'); assert.ok([400, 404].includes(r.status));
 r = await get('/api/history/..%2Fsecret'); assert.ok([400, 404].includes(r.status));
 r = await get('/api/history/v'); assert.equal(r.status, 404, 'lowercase does not match a route');
 
@@ -183,3 +192,13 @@ r = await call(Object.assign({}, env, { GROQ_API_KEY: 'q' }), () => sse([{ error
 const errLines = (await r.text()).trim().split('\n').map((x) => JSON.parse(x));
 assert.equal(errLines[0].e, 'model overloaded'); assert.ok(errLines[1].done);
 console.log('worker tests passed');
+
+// The on-device analyst (public/byok.js) must give a connected model exactly the server's instructions.
+{
+  const fs = await import('node:fs');
+  const grab = (file, name) => { const s = fs.readFileSync(new URL(file, import.meta.url), 'utf8'); const m = s.match(new RegExp(name + ' = `([\\s\\S]*?)`;')); return m && m[1]; };
+  const server = grab('../worker/src/index.js', 'CHAT_SYSTEM'), device = grab('../public/byok.js', 'const SYSTEM');
+  assert.ok(server && device, 'both prompts found');
+  assert.equal(device, server, 'byok.js SYSTEM matches worker CHAT_SYSTEM');
+  console.log('analyst prompt in sync');
+}

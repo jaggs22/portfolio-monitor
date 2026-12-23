@@ -22,27 +22,37 @@
       { id: 'gemini', name: 'Gemini', desc: 'Smarter, more careful answers. Google Gemini Flash.' },
       { id: 'groq', name: 'Groq', desc: 'Fastest replies. gpt-oss-120b; does not train on your chats.' }
     ];
-    const choice = () => { const v = store.get('chat_model', 'auto'); return MODELS.some((m) => m.id === v) ? v : 'auto'; };
+    const B = window.BYOK;
+    const byok = () => (B && B.active() && B.active().ready ? B.active() : null);
+    const choice = () => { const v = store.get('chat_model', 'auto'); if (v === 'byok') return byok() ? 'byok' : 'auto'; return MODELS.some((m) => m.id === v) ? v : 'auto'; };
+    const menuModels = () => (byok() ? [{ id: 'byok', name: byok().model, desc: `Your ${byok().provider} connection. Billed by them, no daily limit from us.` }] : []).concat(MODELS);
     const provOf = (id) => (quota && quota.providers && quota.providers[id]) || null;
     function modelMenu(anchor) {
       document.querySelectorAll('.ch-menu').forEach((n) => n.remove());
       const close = () => { menu.remove(); document.removeEventListener('pointerdown', out, true); };
       const out = (e) => { if (!menu.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) close(); };
-      const menu = h('div', { class: 'ch-menu', role: 'menu', 'aria-label': 'Choose a model' }, MODELS.map((m) => {
-        const pv = m.id === 'auto' ? null : provOf(m.id);
+      const menu = h('div', { class: 'ch-menu', role: 'menu', 'aria-label': 'Choose a model' }, menuModels().map((m) => {
+        const pv = m.id === 'auto' || m.id === 'byok' ? null : provOf(m.id);
         const off = pv && !pv.on;
         const sub = m.id === 'auto' ? (quota && quota.on !== false ? `${(quota.left || 0).toLocaleString('en-US')} left today` : '') : !pv ? '' : !pv.on ? 'Not set up' : pv.left === 0 ? 'Used up today' : `${pv.left.toLocaleString('en-US')} left today`;
         return h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(choice() === m.id), class: 'ch-mi' + (off ? ' off' : ''), disabled: off ? '' : null, onclick: () => { store.set('chat_model', m.id); close(); render(); } },
           h('span', { class: 'ch-mi-t' }, h('b', null, m.name), h('small', null, m.desc), sub ? h('em', null, sub) : null),
           choice() === m.id ? h('span', { class: 'ch-mi-ck', 'aria-hidden': 'true' }, '✓') : null);
-      }));
+      }), B ? h('button', { type: 'button', role: 'menuitem', class: 'ch-mi', onclick: () => {
+        close();
+        // the settings window would sit under the chat panel: step the panel aside, bring it back when settings close
+        const back = ctxT, here = location.hash;
+        panel.classList.remove('open'); document.body.classList.remove('chat-open');
+        B.openSettings(() => { if (byok() && store.get('chat_model', 'auto') !== 'byok') store.set('chat_model', 'byok'); render(); }, () => { if (location.hash === here) open(back); });
+      } },
+        h('span', { class: 'ch-mi-t' }, h('b', null, [icon('key'), ' Connect your own AI…']), h('small', null, 'Claude, ChatGPT models, Gemini and more through your own key or OpenRouter account'))) : null);
       panel.append(menu);
       const r = anchor.getBoundingClientRect(), pr = panel.getBoundingClientRect();
       menu.style.left = Math.max(12, r.left - pr.left) + 'px';
       menu.style.bottom = (pr.bottom - r.top + 8) + 'px';
       setTimeout(() => document.addEventListener('pointerdown', out, true));
     }
-    const locked = () => !!(quota && (quota.on === false || quota.left === 0));
+    const locked = () => choice() !== 'byok' && !!(quota && (quota.on === false || quota.left === 0));
     const resetLocal = () => (quota && quota.resets_at ? new Date(quota.resets_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '8:00am');
 
     /* ---------- the investor's own research ---------- */
@@ -194,10 +204,10 @@
       if (busy && live) body.append(h('div', { class: 'ch-msg ai' }, h('div', { class: 'ch-bub' }, md(parseTags(live.replace(/<think>[\s\S]*?(<\/think>|$)/g, '')).clean.replace(/\[\[[^\]]*$/, '')))));
       else if (busy) body.append(h('div', { class: 'ch-msg ai' }, h('div', { class: 'ch-bub ch-typing' }, h('i'), h('i'), h('i'))));
       const qn = panel.querySelector('.ch-quota'), comp = panel.querySelector('.ch-comp');
-      panel.querySelector('.ch-model-name').textContent = MODELS.find((m) => m.id === choice()).name;
+      panel.querySelector('.ch-model-name').textContent = (menuModels().find((m) => m.id === choice()) || MODELS[0]).name;
       comp.classList.toggle('off', locked());
       panel.querySelector('textarea').disabled = locked();
-      qn.textContent = !quota ? '' : quota.on === false ? 'Chat is not switched on yet. Notes and disputes still work.' : quota.left === 0 ? `Today's free allowance is used up for everyone. Back at ${resetLocal()} your time. Notes and disputes still work.` : `${quota.left.toLocaleString('en-US')} free message${quota.left === 1 ? '' : 's'} left today, shared by everyone`;
+      qn.textContent = choice() === 'byok' ? `Running on your ${byok().provider} connection (${byok().model}). Billed by ${byok().provider}.` : !quota ? '' : quota.on === false ? 'Chat is not switched on yet. Notes and disputes still work.' : quota.left === 0 ? `Today's free allowance is used up for everyone. Back at ${resetLocal()} your time. Notes and disputes still work.` : `${quota.left.toLocaleString('en-US')} free message${quota.left === 1 ? '' : 's'} left today, shared by everyone`;
       qn.classList.toggle('stop', locked());
       const ns = t ? notesOf(t) : [];
       panel.querySelector('.ch-notes').replaceChildren(...(ns.length ? [h('button', { type: 'button', class: 'ch-notes-btn', onclick: () => kit.go(`c/${t}`) }, icon('report'), `${ns.length} note${ns.length === 1 ? '' : 's'} in your research on ${nameOf(t)}`)] : []));
@@ -211,6 +221,20 @@
       saveHist(key, xs);
       busy = true; render();
       let reply = null, err = null, via = '';
+      if (choice() === 'byok') {
+        const who = byok();
+        try {
+          reply = await B.chat({ messages: xs.slice(-12).map((m) => ({ role: m.role, content: m.content })), context: contextFor(ctxT), onToken: (o) => { live = o; paint(); } });
+          via = who.model;
+          if (!reply) { reply = null; err = 'No answer this time. Try again, or pick another model.'; }
+        } catch (e) { err = `${who.provider}: ${e.message || e}`; }
+        busy = false; live = '';
+        const ys0 = hist(key).map((m) => ({ role: m.role, content: m.content, via: m.via }));
+        ys0.push({ role: 'assistant', content: reply || err, fresh: !!reply, via });
+        saveHist(key, ys0);
+        render();
+        return;
+      }
       try {
         const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: xs.slice(-12).map((m) => ({ role: m.role, content: m.content })), context: contextFor(ctxT), provider: choice() }) });
         let j = {};
@@ -264,7 +288,7 @@
             h('div', { class: 'ch-row' },
               h('button', { type: 'button', class: 'ch-model-btn', 'aria-haspopup': 'menu', 'aria-label': 'Choose a model', onclick: (e) => modelMenu(e.currentTarget) }, h('span', { class: 'ch-model-name' }), icon('down')),
               h('button', { type: 'button', class: 'ch-send', 'aria-label': 'Send', onclick: () => { const v = ta.value; ta.value = ''; grow(); send(v); } }, icon('chev')))),
-            h('small', null, 'Answers come from free AI models (Google Gemini, DeepSeek on NVIDIA, or Groq), so do not share anything confidential. Research discussion, not advice.')));
+            h('small', null, 'Answers come from free AI models (Google Gemini, DeepSeek on NVIDIA, or Groq) unless you connect your own under the model menu, so do not share anything confidential. Research discussion, not advice.')));
         document.body.append(panel);
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel && panel.classList.contains('open') && !document.querySelector('.win')) close(); });
       }

@@ -29,7 +29,7 @@
       if (!src.some((x) => /SEC/.test(x))) return `Company-reported figures via Yahoo Finance${fx}; the company files no statements with the SEC.`;
       return `Company-reported GAAP figures from SEC filings${src.length > 1 ? ', gaps filled from Yahoo Finance' : ''}.`;
     };
-    const KINDS = ['fundamentals', 'history', 'mgmt', 'evidence', 'news', 'peers', 'segments', 'intraday'];
+    const KINDS = ['fundamentals', 'history', 'mgmt', 'evidence', 'news', 'peers', 'segments', 'intraday', 'modeldata'];
     let pending = false;
     const rerender = () => {
       if (pending) return;
@@ -473,8 +473,10 @@
         seg([['quick', 'Quick view'], ['report', 'Detailed sell-side analysis']], isReport ? 'report' : 'quick', (m) => kit.setMode(t, m), 'View'),
         isReport ? btn([icon('ext'), 'Download PDF'], () => window.print(), 'primary small') : h('span', { class: 'small muted' }, 'Tap any tile to open it'));
       if (isReport) return [hero, toggle, kit.report(t)];
-      const tiles = h('section', { class: 'tiles' },
-        tBusiness(t), tMoat(t), tFinancials(t), tBalance(t), tManagement(t), tValuation(t), tThesis(t), tRisks(t), tPrice(t), tNews(t));
+      const order = [['business', tBusiness], ['moat', tMoat], ['financials', tFinancials], ['balance', tBalance], ['management', tManagement],
+        ['valuation', tValuation], ['thesis', tThesis], ['risks', tRisks], ['price', tPrice], ['news', tNews]];
+      EXT.forEach((x) => { const i = order.findIndex((o) => o[0] === x.after); order.splice(i < 0 ? order.length : i + 1, 0, [x.id, (tt) => x.tile(tt, X)]); });
+      const tiles = h('section', { class: 'tiles' }, order.map(([, fn]) => fn(t)));
       return [hero, toggle, tiles, !r ? deepenCard(t) : null];
     }
 
@@ -509,6 +511,18 @@
 
     const block = (title, ...kids) => h('section', { class: 'block' }, title ? h('h3', null, title) : null, ...kids);
     const srcLine = (sources) => (sources && sources.length ? note(['Sources: ', sources.map((s, i) => [i ? '; ' : '', kit.safeUrl(s.url) ? h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.title) : s.title])]) : null);
+    /* Extensions (models.js): extra tiles and windows that need the page's data helpers. */
+    const EXT = window.CompanyExt || [];
+    let consensusDoc;
+    const X = {
+      dat, loaded, us, nameOf, tile, line, big, block, benchOf, refresh: () => win.refresh(),
+      consensus: () => {
+        if (consensusDoc === undefined) { consensusDoc = null; D.get('consensus').then((r) => { consensusDoc = r.data; rerender(); }); }
+        return consensusDoc;
+      },
+      benchLoad: (t) => { const bk = benchOf(t); if (!loaded(bk, 'history')) { cs(bk).history = { data: null }; D.get('history', bk).then((r) => { cs(bk).history = r; rerender(); }); } },
+    };
+    EXT.forEach((x) => { WINS[x.id] = { title: x.title, wide: x.wide, build: (t) => x.build(t, X) }; });
 
     /* ----- business ----- */
     function wBusiness(t) {

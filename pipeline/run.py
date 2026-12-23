@@ -11,7 +11,7 @@ from . import llm
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("job", choices=["quotes", "history", "news", "fundamentals", "filings", "evidence", "mgmt", "peers", "segments", "research", "baserates", "all"])
+    ap.add_argument("job", choices=["quotes", "history", "news", "fundamentals", "filings", "evidence", "mgmt", "peers", "segments", "research", "baserates", "consensus", "models", "all"])
     ap.add_argument("--out", default="out")
     ap.add_argument("--tickers", default="")
     a = ap.parse_args(argv)
@@ -48,6 +48,12 @@ def main(argv=None):
         jobs.job_segments(sec_http, a.out, None, now)
     if a.job in ("baserates", "research"):
         jobs.job_baserates(sec_http, a.out, now, max_age_days=0 if a.job == "baserates" else 30)
+    if a.job in ("consensus", "all"):
+        from . import consensus
+        jobs.job_consensus(consensus.fetch, a.out, tickers, now)
+    if a.job in ("models", "all", "fundamentals") or (changed and a.job == "filings"):
+        from . import xlmodel
+        jobs.job_models(xlmodel, a.out, tickers if a.job != "filings" else changed, now)
     if a.job in ("evidence", "all", "filings", "fundamentals"):
         jobs.job_evidence(a.out, tickers=tickers, now=now)
     return 0
