@@ -452,7 +452,7 @@
   ],
   "title": "Growth bought with capex",
   "lead": "We rate Microsoft {rating} with a 12-month target of {pt} ({upside} upside, {ret} total return against a cost of equity of {hurdle}). Azure grew 48% and the order book is $677B, but capex nearly doubled and free cash flow is falling; our next-year EPS is {vs_cons} consensus.",
-  "call_reason": "Good business, no edge: the target implies {ret} against a cost of equity of {hurdle}, but our earnings sit close to consensus, so there is no variant view to carry an Overweight.",
+  "call_reason": "Good business, no edge: the target implies {ret} against a cost of equity of {hurdle}, and our earnings sit close to consensus.",
   "arguments": [
    {
     "label": "Growth",
@@ -478,7 +478,7 @@
   "thesis_long": [
    "Microsoft is the best-positioned large company for enterprise AI. It owns the software most businesses already pay for, one of three hyperscale clouds, and a large stake in the leading AI lab. Growth accelerated this year: revenue +19%, Azure +48%, and a $677B order book that covers years of cloud revenue.",
    "The cost is capital. Additions to property and equipment nearly doubled to $39.4B in the quarter, and free cash flow fell to $18.6B even as net income rose. That spend becomes depreciation over the next several years, so margins depend on AI pricing staying above the cost of the infrastructure. Some of the backlog likely sits with a small number of very large AI customers.",
-   "Our base case lets growth fade toward the mid-teens and margin slip about two points, with the multiple held near 26x. EPS still compounds in the mid-teens, which beats the cost of equity over 12 months. But our estimates sit close to consensus, so that return reflects our cost of equity rather than something the market is missing, and without a variant view we hold the call at Equal weight. We would turn positive if operating margin held near 50% while capex rose, and negative if Azure growth fell below 35% with capex still climbing."
+   "Our base case lets growth fade toward the mid-teens and margin slip about two points, with the multiple held near 26x. EPS still compounds in the mid-teens, which beats the cost of equity over 12 months. But our estimates sit close to consensus, so the return comes from the model's cash flows, not from a disagreement with the market. We would turn positive if operating margin held near 50% while capex rose, and negative if Azure growth fell below 35% with capex still climbing."
   ],
   "upside_risks": [
    {

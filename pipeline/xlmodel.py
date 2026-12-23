@@ -493,7 +493,7 @@ def build(ticker, d):
     I["g"] = kv(ws, r, "Terminal growth", ((res.get("valuation") or {}).get("dcf") or {}).get("terminal_g", 3) / 100, F_PCT,
                 "3% unless the research file sets one: the engine's reverse-DCF default, below long-run nominal GDP", key=True); r += 1
     I["ronic"] = kv(ws, r, "Return on new invested capital at the start of the fade (RONIC)", None, F_PCT,
-                    "Default: the company's own three-year average ROIC, bounded between the WACC and 40%. It falls in a straight line to the WACC over the "
+                    "Default: the three-year average return on tangible invested capital (what new investment earns; acquisition premiums excluded), bounded between the WACC and 40%. It falls in a straight line to the WACC over the "
                     "Stage II fade (below); after that new investment earns only its cost, so growth adds no value (Koller, Goedhart and Wessels, Valuation)", BLACK, key=True); r_ronic = r; r += 1
     I["anchor"] = kv(ws, r, "Long-run growth anchor for the revenue fade", 0.04, F_PCT, "Long-run nominal US GDP growth (pipeline/models.py GDP_ANCHOR)", key=True); r += 1
     I["decay"] = kv(ws, r, "Share of the growth gap that survives each year", 0.75, F_PCT, "pipeline/models.py DECAY: growth beyond year 3 fades toward the anchor", key=True); r += 1
@@ -538,6 +538,12 @@ def build(ticker, d):
     ep = drv.get("exit_pe") or {}
     I["r_pe"] = kv(ws, r, "Exit P/E, base case", _num(ep.get("base")), F_X, f"{ep.get('source', '')}: {ep.get('why', '')}"[:900]); r += 1
     I["r_eps0"] = kv(ws, r, f"Research EPS for {base.get('fy0', '')} (company-adjusted)", _num(base.get("eps0")), F_PS, base.get("eps_label", "")); r += 1
+    I["r_rev0"] = kv(ws, r, f"Research revenue for {base.get('fy0', '')} (USD millions)", (_num(base.get("rev0")) or 0) * 1000 or None, F_MM, base.get("rev_label", "")); r += 1
+    I["r_sh0"] = kv(ws, r, f"Research diluted shares for {base.get('fy0', '')} (millions)", (_num(base.get("shares0")) or 0) * 1000 or None, F_MM, "Research file"); r += 1
+    I["r_div"] = kv(ws, r, f"Research dividend per share for {base.get('fy0', '')}", _num(base.get("div")) or 0, F_PS, "Research file; grows at 60% of revenue growth"); r += 1
+    I["r_n"] = kv(ws, r, "Research horizon (years over which the drivers apply)", int(res.get("horizon") or 3), "0", "Revenue grows at the driver and margin moves to its year-N level over these years"); r += 1
+    I["m0"] = kv(ws, r, f"Company-adjusted net margin, {base.get('fy0', '')}", f"=IFERROR({I['r_eps0']}*{I['r_sh0']}/{I['r_rev0']},0)", F_PCT,
+                 "Research EPS x shares / revenue: the starting point of the margin path", BLACK); r += 1
     if ticker == "RYCEY":
         gaps.append("Rolls-Royce reports in GBP under IFRS, half-yearly. Figures are the company's statutory results converted to USD at one rate; the ADR represents one ordinary share.")
 
@@ -564,7 +570,7 @@ def build(ticker, d):
     # header occupies rows 4-5; sections add a blank + section row; compute rows deterministically below by writing IS first
     # (simplest correct approach: write IS with forecast formulas pointing at Assumption rows planned by name).
     A_rows_plan = ["g", "cogs_pct", "rnd_pct", "sga_pct", "other_pct", "da_pct", "sbc_pct", "int_rate", "nonop_pct", "pretax_m",
-                   "tax", "mi_pct", "sh_chg", "payout", "capex_pct", "nwc_pct", "buyback_pct", "debt_g"]
+                   "tax", "mi_pct", "sh_chg", "payout", "capex_pct", "nwc_pct", "buyback_pct", "debt_g", "adj_m"]
     # Assumptions layout: fixed rows starting after header
     a_row0 = A.r + 2
     a_row = {k: a_row0 + i for i, k in enumerate(A_rows_plan)}
@@ -768,16 +774,25 @@ def build(ticker, d):
     assert A.r == a_row["g"]
     cagr3 = f"IFERROR(({IS.ref('revenue', last)}/{IS.ref('revenue', max(0, last - 3))})^(1/{min(3, last)})-1,0)"
     g_fc = {}
-    g_fc[nh] = f"=IFERROR(Inputs!{I['c_rev0']}/{IS.ref('revenue', last)}-1,{cagr3})" if have_cons else f"={cagr3}"
-    g_fc[nh + 1] = f"=IFERROR(Inputs!{I['c_rev1']}/Inputs!{I['c_rev0']}-1,{A.col(nh)}{a_row['g']})" if have_cons else f"={A.col(nh)}{a_row['g']}"
-    g_fc[nh + 2] = f"=Inputs!{I['r_rev']}" if rc else f"={A.col(nh + 1)}{a_row['g']}"
-    for k in range(nh + 3, nh + N_FC):
-        g_fc[k] = f"=Inputs!{I['anchor']}+({A.col(k - 1)}{a_row['g']}-Inputs!{I['anchor']})*Inputs!{I['decay']}"
+    research_path = bool(rc) and _num(base.get("rev0")) and _num(base.get("eps0")) and _num(base.get("shares0"))
+    if research_path:
+        # One set of numbers: the research drivers set revenue and the adjusted margin, and the call is this model's value.
+        g_fc[nh] = f"=IFERROR(Inputs!{I['r_rev0']}/{IS.ref('revenue', last)}-1,{cagr3})"
+        for k in range(nh + 1, nh + N_FC):
+            j = k - nh
+            g_fc[k] = (f"=IF({j}<=Inputs!{I['r_n']},Inputs!{I['r_rev']},Inputs!{I['anchor']}+({A.col(k - 1)}{a_row['g']}-Inputs!{I['anchor']})*Inputs!{I['decay']})")
+        g_src = (f"{fc_labels[0]}: research revenue estimate (Inputs). Next years up to the research horizon: the research revenue driver. "
+                 f"After that: the gap to the long-run anchor shrinks by the decay each year (Inputs)")
+    else:
+        g_fc[nh] = f"=IFERROR(Inputs!{I['c_rev0']}/{IS.ref('revenue', last)}-1,{cagr3})" if have_cons else f"={cagr3}"
+        g_fc[nh + 1] = f"=IFERROR(Inputs!{I['c_rev1']}/Inputs!{I['c_rev0']}-1,{A.col(nh)}{a_row['g']})" if have_cons else f"={A.col(nh)}{a_row['g']}"
+        g_fc[nh + 2] = f"=Inputs!{I['r_rev']}" if rc else f"={A.col(nh + 1)}{a_row['g']}"
+        for k in range(nh + 3, nh + N_FC):
+            g_fc[k] = f"=Inputs!{I['anchor']}+({A.col(k - 1)}{a_row['g']}-Inputs!{I['anchor']})*Inputs!{I['decay']}"
+        g_src = ((f"{fc_labels[0]}-{fc_labels[1]}: consensus revenue (Inputs). " if have_cons else "First two years: three-year revenue CAGR (no consensus). ")
+                 + (f"{fc_labels[2]}: research engine base case (Inputs). " if rc else "") + f"{fc_labels[3]}-{fc_labels[-1]}: fades toward the long-run anchor (Inputs)")
     A.line("g", "Revenue growth", "%", None, lambda i: g_fc[i], fmt=F_PCT, key_driver=True, link_hist=True,
-           hist_formula=lambda i: f"={IS.ref('rev_g', i)}" if i else None,
-           src=(f"{fc_labels[0]}-{fc_labels[1]}: consensus revenue (Inputs). " if have_cons else "First two years: three-year revenue CAGR (no consensus). ")
-           + (f"{fc_labels[2]}: research engine base case (Inputs). " if rc else "")
-           + f"{fc_labels[3]}-{fc_labels[-1]}: fades toward the long-run anchor (Inputs)")
+           hist_formula=lambda i: f"={IS.ref('rev_g', i)}" if i else None, src=g_src)
     cogs_src = "Three-year average share of revenue, held flat"
     drv_line("cogs_pct", "Cost of revenue, % of revenue", hist_ratio(lambda i: IS.ref("cogs", i), rev) if ebit_mode else None,
              f"={avg3(a_row['cogs_pct'])}", hold("cogs_pct"), cogs_src if ebit_mode else "Not used (no operating-cost lines for this business)")
@@ -823,6 +838,13 @@ def build(ticker, d):
                  f"=MIN(MAX({avg3(a_row['buyback_pct'])},0),1)", hold("buyback_pct"), "Three-year average, bounded 0-100%; the rest builds cash")
     drv_line("debt_g", "Change in total debt a year", (lambda i: f"=IFERROR({BS.ref('total_debt', i)}/{BS.ref('total_debt', i - 1)}-1,\"\")" if i else None),
              "=0", hold("debt_g"), "Held flat: no new borrowing assumed. Change to model leverage")
+    assert A.r == a_row["adj_m"]
+    A.line("adj_m", "Net margin, company-adjusted basis (drives the valuation)", "%", None,
+           lambda i: f"=Inputs!{I['m0']}+(Inputs!{I['r_m']}-Inputs!{I['m0']})*MIN({i - nh},Inputs!{I['r_n']})/Inputs!{I['r_n']}" if research_path else f"={IS.ref('net_m', i)}",
+           fmt=F_PCT, key_driver=True, link_hist=True, hist_formula=lambda i: f"={IS.ref('net_m', i)}",
+           src=("Non-GAAP, on the company's own adjusted basis (before amortisation of acquired intangibles, stock-based pay and one-off items): "
+                "moves in a straight line from the research starting margin to the research year-N margin, then holds. History shown is GAAP"
+                if research_path else "No research path: GAAP net margin"))
 
     # Inputs that needed IS/BS rows
     ws = inputs
@@ -897,17 +919,19 @@ def build(ticker, d):
             fmt=F_PCT, hist_formula=lambda i: f"=IFERROR((N({CF.ref('dividends', i)})+N({CF.ref('buybacks', i)}))/{IS.ref('net_income', i)},\"\")")
 
     if ebit_mode:
-        rr_ = RT.rows["roic"]
+        # New investment earns what the operating assets earn (return on tangible capital), not the return on the
+        # premiums paid in past acquisitions; negative tangible capital (not measurable) takes the 40% cap.
+        rr_ = RT.rows["roic_t"]
         c3 = [RT.col(j) for j in range(max(0, last - 2), last + 1)]
-        inputs[I["ronic"].replace("$", "")] = f"=MIN(MAX(IFERROR(AVERAGE(Ratios!{c3[0]}{rr_}:{c3[-1]}{rr_}),{I['wacc']}),{I['wacc']}),0.4)"
+        inputs[I["ronic"].replace("$", "")] = f"=MIN(MAX(IFERROR(AVERAGE(Ratios!{c3[0]}{rr_}:{c3[-1]}{rr_}),0.4),{I['wacc']}),0.4)"
     else:
         inputs[I["ronic"].replace("$", "")] = f"={I['coe']}"
     # ------------------------------------------------ Valuation
-    summary = _valuation(VAL, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, bank, ebit_mode, method, res)
+    summary = _valuation(VAL, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, bank, ebit_mode, method, res, adjusted=research_path)
     summary["gw_cells"] = _greenwald(GWS, name, ticker, IS, CF, BS, RT, A, a_row, I, nh, bank, ebit_mode, res, summary["val_out"])
 
     # ------------------------------------------------ Segments, consensus, research, sources, cover
-    _segments(SEG, name, ticker, d.get("seg") or {}, IS, A, a_row, nh)
+    summary["seg_refs"] = _segments(SEG, name, ticker, d.get("seg") or {}, IS, A, a_row, nh)
     _consensus(CONS, name, ticker, d.get("consensus") or {}, cons, IS, nh, fc_labels, I, peer)
     _research(RES, name, ticker, res)
     _sources(SRC, name, ticker, fund, hist, prov, ends, d, rows, flag)
@@ -946,7 +970,7 @@ def _src_line(key, prov, hist):
     return base + "; filing per cell on the Sources sheet"
 
 
-def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, bank, ebit_mode, method, res):
+def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, bank, ebit_mode, method, res, adjusted=False):
     ws.column_dimensions["A"].width = 50
     ws.column_dimensions["B"].width = 16
     for i in range(N_FC + 2):
@@ -1044,9 +1068,17 @@ def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, ba
 
     if bank:
         rate = f"Inputs!{I['coe']}"
-        vrow("tbv0", "Opening tangible common equity", lambda k: f"=Inputs!{I['q_tbv']}" if k == 0 else f"={BS.ref('tang_eq', nh + k - 1)}-Inputs!{I['pref']}", color=GREEN,
+        if adjusted:
+            vrow("rev", "Revenue", lambda k: f"={IS.ref('revenue', nh + k)}", color=GREEN)
+            vrow("ni", "Net income, company-adjusted (revenue x adjusted margin)", lambda k: f"={vc(k)}{V['rev']}*Assumptions!{A.col(nh + k)}{a_row['adj_m']}", bold=True,
+                 src="Non-GAAP: the research margin path on the company's adjusted basis (Assumptions)")
+            vrow("ret", "Share of earnings kept (after dividends and buybacks)", lambda k: f"=MAX(0,(1-Assumptions!{A.col(nh + k)}{a_row['payout']})*(1-Assumptions!{A.col(nh + k)}{a_row['buyback_pct']}))", F_PCT,
+                 src="Payout and buyback ratios (Assumptions)")
+        vrow("tbv0", "Opening tangible common equity", (lambda k: f"=Inputs!{I['q_tbv']}" if k == 0 else f"={vc(k - 1)}{r}+{vc(k - 1)}{V['ni']}*{vc(k - 1)}{V['ret']}") if adjusted else
+             (lambda k: f"=Inputs!{I['q_tbv']}" if k == 0 else f"={BS.ref('tang_eq', nh + k - 1)}-Inputs!{I['pref']}"), color=GREEN,
              src="Year 1: latest quarter (Inputs). Later years: balance-sheet roll-forward less preferred")
-        vrow("ni", "Net income", lambda k: f"={IS.ref('net_income', nh + k)}", color=GREEN)
+        if not adjusted:
+            vrow("ni", "Net income", lambda k: f"={IS.ref('net_income', nh + k)}", color=GREEN)
         vrow("chg", "Equity charge (cost of equity x opening tangible equity)", lambda k: f"={rate}*{vc(k)}{V['tbv0']}")
         vrow("ri", "Residual income", lambda k: f"={vc(k)}{V['ni']}-{vc(k)}{V['chg']}", bold=True)
         vrow("df", "Discount factor", lambda k: f"=1/(1+{rate})^{vc(k)}{V['t']}", '0.0000')
@@ -1089,7 +1121,24 @@ def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, ba
         sens = "coe"
     else:
         rate = f"Inputs!{I['wacc']}"
-        if ebit_mode:
+        if ebit_mode and adjusted:
+            vrow("rev", "Revenue", lambda k: f"={IS.ref('revenue', nh + k)}", color=GREEN)
+            vrow("adjni", "Net income, company-adjusted (revenue x adjusted margin)", lambda k: f"={vc(k)}{V['rev']}*Assumptions!{A.col(nh + k)}{a_row['adj_m']}",
+                 src="Non-GAAP, the company's own basis: before amortisation of acquired intangibles, stock-based pay and one-off items (Assumptions)")
+            vrow("aint", "+ Interest after tax (value the business before financing)",
+                 lambda k: f"=IFERROR(Assumptions!{A.col(nh + k)}{a_row['int_rate']}*AVERAGE({BS.ref('total_debt', nh + k)},{BS.ref('total_debt', nh + k - 1)})*(1-Assumptions!{A.col(nh + k)}{a_row['tax']}),0)",
+                 src="Interest rate on average debt x average debt (Assumptions, Balance Sheet), after tax: adjusted earnings are after interest, the enterprise value is before it")
+            vrow("nopat", "NOPAT, company-adjusted", lambda k: f"={vc(k)}{V['adjni']}+{vc(k)}{V['aint']}", bold=True)
+            vrow("u_da", "+ Depreciation and amortisation", lambda k: f"={CF.ref('u_da', nh + k)}", color=GREEN)
+            vrow("u_capex", "- Capital expenditure", lambda k: f"={CF.ref('u_capex', nh + k)}", color=GREEN)
+            vrow("u_nwc", "- Increase in working capital", lambda k: f"={CF.ref('u_nwc', nh + k)}", color=GREEN)
+            vrow("netinv", "Net investment (capex - D&A + working capital)", lambda k: (f"=IF({k}<1,-({vc(k)}{V['u_da']}+{vc(k)}{V['u_capex']}+{vc(k)}{V['u_nwc']}),"
+                 f"{vc(k)}{V['nopat']}*MAX(Assumptions!{A.col(nh + k)}{a_row['g']},0)/MAX(Inputs!{I['ronic']},Inputs!{I['wacc']}))"),
+                 src="Up to the research horizon: the capex, D&A and working-capital lines above. After it: growth / return on new capital x NOPAT, so investment falls as growth fades")
+            vrow("fcff", "Unlevered free cash flow, company-adjusted", lambda k: f"={vc(k)}{V['nopat']}-{vc(k)}{V['netinv']}", bold=True)
+            vrow("fcff_gaap", "Memo: GAAP unlevered free cash flow (Cash Flow sheet)", lambda k: f"={CF.ref('fcff', nh + k)}", color=GREEN,
+                 src="Lower by stock-based pay, amortisation of acquired intangibles and one-offs, after tax")
+        elif ebit_mode:
             vrow("fcff", "Unlevered free cash flow", lambda k: f"={CF.ref('fcff', nh + k)}", color=GREEN)
         else:
             vrow("fcff", "Free cash flow to equity (no EBIT line: discounted at the cost of equity)", lambda k: f"={CF.ref('fcfe', nh + k)}", color=GREEN)
@@ -1097,7 +1146,8 @@ def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, ba
         vrow("df", "Discount factor", lambda k: f"=1/(1+{rate})^{vc(k)}{V['t']}", '0.0000')
         vrow("pv", "Present value", lambda k: f"={vc(k)}{V['fcff']}*{vc(k)}{V['w']}*{vc(k)}{V['df']}")
         if ebit_mode:
-            vrow("nopat", "NOPAT (EBIT x (1 - tax))", lambda k: f"={CF.ref('nopat', nh + k)}", color=GREEN)
+            if not adjusted:
+                vrow("nopat", "NOPAT (EBIT x (1 - tax))", lambda k: f"={CF.ref('nopat', nh + k)}", color=GREEN)
             vrow("ebitda", "EBITDA (for implied multiples)", lambda k: f"={IS.ref('ebitda', nh + k)}", color=GREEN)
         r += 1
         head("Stage I: explicit forecast, years 1-10")
@@ -1168,6 +1218,18 @@ def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, ba
                    "value_cell": f"Valuation!{out['vps']}", "upside_cell": f"Valuation!{out['up']}"}
         sens_rate_label = "WACC" if ebit_mode else "Cost of equity"
         sens = "wacc" if ebit_mode else "coe"
+
+    # the call: twelve-month target and rating from this valuation (the app shows exactly these)
+    r += 1
+    head("The call: 12-month target and rating from this model")
+    kvv("dps1", "Next year's dividend per share", f"=Inputs!{I['r_div']}*(1+MAX(Inputs!{I['r_rev']},0)*0.6)", F_PS,
+        src="Research dividend, grown at 60% of the revenue driver")
+    kvv("pt", "12-month target price = value today x (1 + cost of equity) - next year's dividend", f"={out['vps']}*(1+Inputs!{I['coe']})-{out['dps1']}", F_PS, bold=True,
+        src="Where the value should be in a year if the assumptions hold: it earns the cost of equity, less the dividend paid out")
+    kvv("tret", "Expected total return (target and dividend against today's price)", f"=IFERROR(({out['pt']}+{out['dps1']})/{out['price']}-1,0)", F_PCT, bold=True)
+    kvv("hurdle", "Cost of equity (the hurdle)", f"=Inputs!{I['coe']}", F_PCT)
+    kvv("rating", "Rating", f'=IF({out["tret"]}-{out["hurdle"]}>=0.05,"Overweight",IF({out["tret"]}-{out["hurdle"]}<=-0.05,"Underweight","Equal weight"))', None, bold=True,
+        src="Overweight if the expected return beats the cost of equity by 5 points or more, Underweight if it falls 5 points or more short")
 
     # value bands: margin of safety set by the uncertainty rating
     r += 1
@@ -1240,6 +1302,21 @@ def _valuation(ws, name, ticker, IS, CF, BS, A, a_row, I, nh, fcs, fc_labels, ba
     summary["sens_center"] = f"Valuation!{L(3 + 2)}{hdr + 3}"
     summary["sens_axis"] = "fade" if fade_axis else "growth"
     summary["val_out"] = {k: f"Valuation!{v}" for k, v in out.items()}
+    # Everything the app needs to rerun this exact valuation when a driver changes (engine.js dcfValue).
+    rowref = lambda key: [f"Valuation!{vc(k)}{V[key]}" for k in range(N_FC)] if key in V else None  # noqa: E731
+    arow = lambda key: [f"Assumptions!{A.col(nh + k)}{a_row[key]}" for k in range(N_FC)]  # noqa: E731
+    summary["dcf_refs"] = {k: v for k, v in {
+        "bank": bank, "adjusted": adjusted, "ebit": ebit_mode,
+        "t": rowref("t"), "w": rowref("w"), "yf": rowref("yf"), "aint": rowref("aint"), "ret": rowref("ret"),
+        "tax": arow("tax"), "da_pct": arow("da_pct"), "capex_pct": arow("capex_pct"), "nwc_pct": arow("nwc_pct"),
+        "rev_last": IS.ref("revenue", nh - 1), "nwc_last": BS.ref("nwc", nh - 1),
+        "rate": rate.replace("Inputs!", "Inputs!"), "coe": f"Inputs!{I['coe']}", "wacc": f"Inputs!{I['wacc']}", "g": f"Inputs!{I['g']}",
+        "anchor": f"Inputs!{I['anchor']}", "decay": f"Inputs!{I['decay']}", "n": f"Inputs!{I['r_n']}", "ronic": f"Inputs!{I['ronic']}",
+        "fade": f"Inputs!{I['fade']}", "mid": f"Inputs!{I['mid']}", "shares": f"Inputs!{I['shares']}", "nd": f"Inputs!{I['q_netdebt']}",
+        "mi": f"Inputs!{I['mi']}", "inv": f"Inputs!{I['inv']}", "tbv0": f"Inputs!{I['q_tbv']}" if "q_tbv" in I else None,
+        "rev0": f"Inputs!{I['r_rev0']}", "sh0": f"Inputs!{I['r_sh0']}", "eps0": f"Inputs!{I['r_eps0']}", "div": f"Inputs!{I['r_div']}",
+        "vps": f"Valuation!{out['vps']}", "pt": f"Valuation!{out['pt']}",
+    }.items() if v is not None}
     return summary
 
 
@@ -1466,86 +1543,112 @@ def _greenwald(ws, name, ticker, IS, CF, BS, RT, A, a_row, I, nh, bank, ebit_mod
     return {k: f"Greenwald!{v}" for k, v in G.items()}
 
 def _segments(ws, name, ticker, seg, IS, A, a_row, nh):
-    ws.column_dimensions["A"].width = 46
-    for c in "BCDEFGHIJKL":
-        ws.column_dimensions[c].width = 13
-    ws.column_dimensions["M"].width = 60
+    """Revenue by segment (and product and geography), reported and forecast, with the reason for each line's path.
+    Returns cell references for the app (extract)."""
+    ws.column_dimensions["A"].width = 40
+    for c in "BCDEFGHIJKLMNOPQ":
+        ws.column_dimensions[c].width = 12
+    ws.column_dimensions["R"].width = 70
     ws["A1"] = f"{name} ({ticker}) · revenue by segment, product and geography"
     ws["A1"].font = Font(name=FONT, size=14, bold=True, color=NAVY)
-    ws["A2"] = ("As tagged in the latest annual SEC filing (dimensional XBRL facts). Members can overlap (a subtotal and its parts, or a product "
-                "breakdown inside a segment), so a table need not sum to group revenue; the reconciliation line shows the difference. "
-                "Forecast: each line's growth starts at its latest year-on-year growth and closes half the gap to group growth each year.")
+    ws["A2"] = ("Reported: as tagged in the latest annual SEC filing. Forecast: each line starts from its latest year-on-year growth, and its gap "
+                "to group growth halves every year. Where the lines add up to group revenue (within 3%), they are scaled each year so they sum exactly "
+                "to the group revenue that drives the valuation; where they overlap (a subtotal and its parts), they are shown unscaled. "
+                "Group revenue itself comes from the research drivers (Assumptions).")
     ws["A2"].font = Font(name=FONT, size=9, italic=True, color=GREY)
     ws["A2"].alignment = Alignment(wrap_text=True, vertical="top")
-    ws.merge_cells("A2:L2")
-    ws.row_dimensions[2].height = 42
+    ws.merge_cells("A2:R2")
+    ws.row_dimensions[2].height = 44
+    refs = []
     groups = seg.get("annual") or []
     if not groups:
         ws["A4"] = "No segment data tagged in the SEC filing for this company (or a non-SEC filer)."
         ws["A4"].font = Font(name=FONT, size=10)
-        return
+        return refs
     order = {"segment": 0, "product": 1, "geography": 2}
     groups = sorted(groups, key=lambda g: order.get(g.get("kind"), 9))
     r = 4
-    first_fc = IS.col(nh)
     for g in groups:
+        rows = [x for x in (g.get("rows") or []) if _num(x.get("revenue")) is not None]
+        if not rows:
+            continue
         per = g.get("period") or {}
-        ws.cell(r, 1, f"{g.get('axis')} ({g.get('kind')}), fiscal year ending {per.get('end')}").font = Font(name=FONT, size=10, bold=True, color=NAVY)
-        for cc in range(1, 14):
+        tot = _num(g.get("total_revenue"))
+        ssum = sum(_num(x.get("revenue")) or 0 for x in rows)
+        scaled = bool(tot) and abs(ssum - tot) / tot < 0.03
+        group_yoy = None
+        prior_sum = sum(_num(x.get("revenue_prior")) or 0 for x in rows)
+        if prior_sum:
+            group_yoy = ssum / prior_sum - 1
+        ws.cell(r, 1, f"{g.get('axis')} ({g.get('kind')}), fiscal year ending {per.get('end')}" + ("" if scaled else " · lines overlap: shown unscaled")).font = Font(name=FONT, size=10, bold=True, color=NAVY)
+        for cc in range(1, 19):
             ws.cell(r, cc).fill = SUB
         r += 1
-        heads = ["Line", "Prior year", "Latest year", "Growth", "Share", "Profit", "Margin"] + [f"{IS.fc_labels[k]}E" for k in range(N_FC)]
+        heads = ["Line", "Prior year", "Latest year", "Growth", "Share", "Profit", "Margin"] + [f"{IS.fc_labels[k]}E" for k in range(N_FC)] + ["Why this path"]
         for j, hname in enumerate(heads):
             c = ws.cell(r, 1 + j, hname)
             c.font = Font(name=FONT, size=9, bold=True, color=WHITE)
             c.fill = HEAD
-            c.alignment = Alignment(horizontal="right" if j else "left")
-        ws.cell(r, 13, "Forecast growth path").font = Font(name=FONT, size=9, bold=True, color=WHITE)
-        ws.cell(r, 13).fill = HEAD
+            c.alignment = Alignment(horizontal="right" if 0 < j < 17 else "left")
         r += 1
-        r0 = r
-        tot = _num(g.get("total_revenue"))
-        for row in g.get("rows") or []:
-            ws.cell(r, 1, row.get("name")).font = Font(name=FONT, size=10)
+        n = len(rows)
+        r0, rg = r, r + n           # main rows, group row
+        rh0 = rg + 3                # helper rows (path before scaling)
+        gref = lambda k: f"{IS.ref('revenue', nh + k)}"  # noqa: E731
+        ggr = lambda k: f"Assumptions!{IS.col(nh + k)}{a_row['g']}"  # noqa: E731
+        grp_refs = []
+        for i, row in enumerate(rows):
+            rr, rh = r0 + i, rh0 + i
+            ws.cell(rr, 1, row.get("name")).font = Font(name=FONT, size=10)
             for j, (k, fmt) in enumerate((("revenue_prior", F_MM), ("revenue", F_MM))):
-                c = ws.cell(r, 2 + j, _num(row.get(k)))
+                c = ws.cell(rr, 2 + j, _num(row.get(k)))
                 c.number_format = fmt
                 c.font = Font(name=FONT, size=10, color=BLUE)
-            c = ws.cell(r, 4, f"=IFERROR(C{r}/B{r}-1,\"\")"); c.number_format = F_PCT; c.font = Font(name=FONT, size=10)
-            c = ws.cell(r, 5, f"=IFERROR(C{r}/$C${r0 + len(g['rows'])},\"\")"); c.number_format = F_PCT; c.font = Font(name=FONT, size=10)
+            c = ws.cell(rr, 4, f"=IFERROR(C{rr}/B{rr}-1,\"\")"); c.number_format = F_PCT; c.font = Font(name=FONT, size=10)
+            c = ws.cell(rr, 5, f"=IFERROR(C{rr}/SUM($C${r0}:$C${r0 + n - 1}),\"\")"); c.number_format = F_PCT; c.font = Font(name=FONT, size=10)
             if _num(row.get("profit")) is not None:
-                c = ws.cell(r, 6, _num(row.get("profit"))); c.number_format = F_MM; c.font = Font(name=FONT, size=10, color=BLUE)
-                c = ws.cell(r, 7, f"=IFERROR(F{r}/C{r},\"\")"); c.number_format = F_PCT; c.font = Font(name=FONT, size=10)
+                c = ws.cell(rr, 6, _num(row.get("profit"))); c.number_format = F_MM; c.font = Font(name=FONT, size=10, color=BLUE)
+                c = ws.cell(rr, 7, f"=IFERROR(F{rr}/C{rr},\"\")"); c.number_format = F_PCT; c.font = Font(name=FONT, size=10)
+            # helper path: growth = group growth + (latest growth - group growth) x 0.5^k
+            ws.cell(rh, 1, f"  {row.get('name')}: path before scaling").font = Font(name=FONT, size=8, italic=True, color=GREY)
             for k in range(N_FC):
                 col = 8 + k
-                gcol = IS.col(nh + k)
-                group_g = f"Assumptions!{gcol}{a_row['g']}"
-                prev = f"{L(col - 1)}{r}" if k else f"C{r}"
-                # growth path: start at latest yoy growth, close half the gap to group growth each year
-                g_prev = f"IFERROR(C{r}/B{r}-1,{group_g})"
-                gk = g_prev
-                for _ in range(k + 1):
-                    gk = f"({group_g}+({gk}-{group_g})*0.5)" if _ else f"({g_prev})"
-                # explicit formula: yoy_k = group_g + (yoy0 - group_g) * 0.5^k
-                f = f"={prev}*(1+{group_g}+({g_prev}-{group_g})*0.5^{k})"
-                c = ws.cell(r, col, f)
-                c.number_format = F_MM
-                c.font = Font(name=FONT, size=10)
-                c.fill = FC_FILL
-            r += 1
-        ws.cell(r, 1, "Group revenue (as filed with this breakdown)").font = Font(name=FONT, size=10, bold=True)
-        c = ws.cell(r, 3, tot); c.number_format = F_MM; c.font = Font(name=FONT, size=10, color=BLUE, bold=True)
+                prev = f"{L(col - 1)}{rh}" if k else f"C{rr}"
+                yoy = f"IFERROR(C{rr}/B{rr}-1,{ggr(k)})"
+                c = ws.cell(rh, col, f"={prev}*(1+{ggr(k)}+({yoy}-{ggr(k)})*0.5^{k})")
+                c.number_format = F_MM; c.font = Font(name=FONT, size=8, italic=True, color=GREY)
+                main = (f"={L(col)}{rh}*{gref(k)}/SUM({L(col)}{rh0}:{L(col)}{rh0 + n - 1})" if scaled else f"={L(col)}{rh}")
+                c = ws.cell(rr, col, main)
+                c.number_format = F_MM; c.font = Font(name=FONT, size=10); c.fill = FC_FILL
+            # why
+            yoy_v = (_num(row.get("revenue")) / _num(row.get("revenue_prior")) - 1) if _num(row.get("revenue_prior")) else None
+            if yoy_v is None or group_yoy is None:
+                why = "No prior-year figure in the filing: grows with the group."
+            else:
+                gap = (yoy_v - group_yoy) * 100
+                lead = "ahead of" if gap > 0.5 else "behind" if gap < -0.5 else "in line with"
+                why = ((f"Grew {yoy_v * 100:+.1f}% in the latest year, {abs(gap):.1f} points {lead} the group's {group_yoy * 100:+.1f}%. " if lead != "in line with"
+                        else f"Grew {yoy_v * 100:+.1f}% in the latest year, in line with the group's {group_yoy * 100:+.1f}%. ")
+                       + ("The gap halves each year, so it keeps gaining share early and converges with the group by the end of the forecast."
+                          if gap > 0.5 else "The gap halves each year, so it loses share early and converges with the group by the end of the forecast."
+                          if gap < -0.5 else "Assumed to keep growing with the group.")
+                       + (f" Margin {(_num(row.get('profit')) / _num(row.get('revenue'))) * 100:.1f}%." if _num(row.get("profit")) is not None and _num(row.get("revenue")) else ""))
+            c = ws.cell(rr, 18, why); c.font = Font(name=FONT, size=8, color=GREY); c.alignment = Alignment(wrap_text=True, vertical="top")
+            ws.row_dimensions[rr].height = 30
+            grp_refs.append({"name": row.get("name"), "latest": f"Segments!C{rr}", "growth": f"Segments!D{rr}", "share": f"Segments!E{rr}",
+                             "margin": f"Segments!G{rr}" if _num(row.get("profit")) is not None else None,
+                             "fc": [f"Segments!{L(8 + k)}{rr}" for k in range(N_FC)], "why": why})
+        ws.cell(rg, 1, "Group revenue (drives the valuation)").font = Font(name=FONT, size=10, bold=True)
+        c = ws.cell(rg, 3, tot); c.number_format = F_MM; c.font = Font(name=FONT, size=10, color=BLUE, bold=True)
         for k in range(N_FC):
-            c = ws.cell(r, 8 + k, f"={IS.ref('revenue', nh + k)}")
-            c.number_format = F_MM
-            c.font = Font(name=FONT, size=10, color=GREEN, bold=True)
-        r += 1
-        ws.cell(r, 1, "Reconciliation: group less the lines above (overlaps, eliminations, untagged)").font = Font(name=FONT, size=9, italic=True)
-        for j, col in enumerate(["C"] + [L(8 + k) for k in range(N_FC)]):
-            c = ws.cell(r, 3 if j == 0 else 8 + j - 1, f"={col}{r - 1}-SUM({col}{r0}:{col}{r - 2})")
-            c.number_format = F_MM
-            c.font = Font(name=FONT, size=9, italic=True)
-        r += 2
+            c = ws.cell(rg, 8 + k, f"={gref(k)}"); c.number_format = F_MM; c.font = Font(name=FONT, size=10, color=GREEN, bold=True)
+        ws.cell(rg + 1, 1, "Check: group less the lines above").font = Font(name=FONT, size=9, italic=True)
+        for col in [3] + [8 + k for k in range(N_FC)]:
+            c = ws.cell(rg + 1, col, f"={L(col)}{rg}-SUM({L(col)}{r0}:{L(col)}{r0 + n - 1})"); c.number_format = F_MM; c.font = Font(name=FONT, size=9, italic=True)
+        refs.append({"axis": g.get("axis"), "kind": g.get("kind"), "period_end": per.get("end"), "scaled": scaled, "rows": grp_refs,
+                     "group": [f"Segments!{L(8 + k)}{rg}" for k in range(N_FC)], "labels": [f"{IS.fc_labels[k]}E" for k in range(N_FC)]})
+        r = rh0 + n + 2
+    return refs
 
 
 def _consensus(ws, name, ticker, cdoc, cons, IS, nh, fc_labels, I, peer):
@@ -1852,10 +1955,27 @@ def extract(path, summary):
         if isinstance(lab, str) and isinstance(v, (int, float)) and not isinstance(v, bool):
             out["inputs"][lab] = round(v, 6)
     def cellval(ref):
-        sh_, c_ = ref.split("!")
+        sh_, c_ = ref.rsplit("!", 1)
+        sh_ = sh_.strip("'")
         v = wb[sh_][c_.replace("$", "")].value
-        return round(v, 6) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
+        return round(v, 10) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
     out["greenwald"] = {k: cellval(v) for k, v in (summary.get("gw_cells") or {}).items()}
+    out["segments"] = [{"axis": g["axis"], "kind": g["kind"], "period_end": g["period_end"], "scaled": g["scaled"], "labels": g["labels"],
+                        "group": [cellval(x) for x in g["group"]],
+                        "rows": [{"name": x["name"], "latest": cellval(x["latest"]), "growth": cellval(x["growth"]), "share": cellval(x["share"]),
+                                  "margin": cellval(x["margin"]) if x.get("margin") else None, "fc": [cellval(y) for y in x["fc"]], "why": x["why"]} for x in g["rows"]]}
+                       for g in (summary.get("seg_refs") or [])]
+    dr = summary.get("dcf_refs") or {}
+    if dr.get("adjusted"):
+        dcf = {}
+        for k, v in dr.items():
+            if isinstance(v, bool):
+                dcf[k] = v
+            elif isinstance(v, list):
+                dcf[k] = [cellval(x) for x in v]
+            elif isinstance(v, str) and "!" in v:
+                dcf[k] = cellval(v)
+        out["dcf"] = dcf
     out["stages"] = {k: cellval(v) for k, v in (summary.get("val_out") or {}).items()}
     if out["sensitivity"]:
         out["sensitivity"]["axis"] = summary.get("sens_axis", "growth")

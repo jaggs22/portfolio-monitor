@@ -477,6 +477,7 @@ def job_models(xlmodel, out, tickers=None, now=None, research_dir=None, recalc=T
             if check and check["errors"]:
                 errors.append(f"{sym} model: {len(check['errors'])} formula errors, first {check['errors'][:3]}")
             vps = None
+            ex = {}
             if check is not None:
                 from openpyxl import load_workbook
                 v = load_workbook(path, data_only=True)
@@ -488,7 +489,9 @@ def job_models(xlmodel, out, tickers=None, now=None, research_dir=None, recalc=T
             names[sym] = {"asof": iso(now), "method": summary.get("method"), "value_per_share": round(vps, 2) if isinstance(vps, (int, float)) else None,
                           "history": f"{summary['fy_hist'][0]}-{summary['fy_hist'][-1]}", "forecast": f"{summary['fy_fc'][0]}-{summary['fy_fc'][-1]}",
                           "gaps": summary.get("gaps") or [], "needs_input": bool(summary.get("needs_input")), "bytes": path.stat().st_size, "recalculated": check is not None,
-                          "formula_errors": len(check["errors"]) if check else None}
+                          "formula_errors": len(check["errors"]) if check else None,
+                          # the app reruns this exact valuation from these inputs and the research drivers (engine.js)
+                          "dcf": ex.get("dcf"), "call": {k: (ex.get("stages") or {}).get(k) for k in ("pt", "tret", "hurdle", "rating", "dps1")}}
             done += 1
         except Exception as e:  # noqa: BLE001
             errors.append(f"{sym} model: {e}")

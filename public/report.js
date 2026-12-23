@@ -263,7 +263,10 @@
     function targetBuild(t) {
       const c = CO.callOf(t, false), r = CO.researchOf(t), e = CO.estimates(t), p = CO.priceOf(t);
       const lab = e ? e.rows[1].label : 'Next year';
-      const how = c.method === 'book'
+      const dcfM = c.method === 'dcf' || c.method === 'rdcf';
+      const how = dcfM
+        ? `We value ${nameOf(t)} with the same model as the Excel workbook, on the company's adjusted (non-GAAP) earnings. ${CO.methodWhy(t, c)} Value today is ${fmt.px(c.base.intrinsic)} a share, which gives a ${fmt.px(c.pt)} 12-month target.`
+        : c.method === 'book'
         ? `We value ${nameOf(t)} on tangible book against what its equity earns. Tangible book per share rolls forward to $${c.base.basis.toFixed(2)} in a year, and a ${fmt.pct(c.base.roe, 1)} return on tangible equity against a ${fmt.pct(c.hurdle)} cost of equity and ${r.valuation.g}% long-run growth justifies ${c.base.multiple.toFixed(2)}x, a ${fmt.px(c.pt)} target.`
         : c.method === 'normalised'
           ? `We value ${nameOf(t)} on mid-cycle earnings, not this year's. Mid-cycle EPS of $${c.base.basis.toFixed(2)} averages ${CO.midYears(r, c.base.mid).length} years of reported and forecast EPS; at ${c.base.multiple.toFixed(1)}x (${E.driverLabel(r, 'exit_pe').toLowerCase()}) that gives a ${fmt.px(c.pt)} target. On a plain P/E it would be ${fmt.px(E.peValue(r, CO.mkOf(t), 'base').value)}.`
@@ -275,10 +278,10 @@
         ck && ck.rc ? ck.rc.base.filter((x) => x.kind === 'growth').map((x) => ` Our base-case revenue growth sits at the ${Math.round(x.br.pct * 100)}th percentile for its size.`).join('') : ''].join('');
       return h('div', null,
         h('p', null, `${how} A year of dividends brings the total return to ${fmt.spct(c.totalReturn, 1)} against a ${fmt.pct(c.hurdle)} cost of equity. Overweight needs that return 5 points or more above the cost of equity and a stated variant view; Underweight 5 points or more short.`),
-        table(['Case', c.method === 'book' ? 'Book/share' : c.method === 'normalised' ? 'Mid-cycle EPS' : 'EPS ' + lab, 'Multiple', 'Value', 'vs price', 'What it takes'], [['bear', 'Downside'], ['base', 'Target'], ['bull', 'Upside']].map(([k, n]) => {
+        table(['Case', dcfM ? 'Value today' : c.method === 'book' ? 'Book/share' : c.method === 'normalised' ? 'Mid-cycle EPS' : 'EPS ' + lab, dcfM ? 'Implied P/E' : 'Multiple', 'Value', 'vs price', 'What it takes'], [['bear', 'Downside'], ['base', 'Target'], ['bull', 'Upside']].map(([k, n]) => {
           const x = k === 'base' ? c.base : c[k];
           const story = CO.review(t) && CO.review(t).scenarios[k === 'bear' ? 'downside' : k === 'bull' ? 'upside' : 'base'];
-          const basis = c.method === 'pe' ? x.eps1 : x.basis;
+          const basis = c.method === 'pe' ? x.eps1 : dcfM ? x.intrinsic : x.basis;
           return { cells: [n, eps(basis), x.multiple.toFixed(c.method === 'book' ? 2 : 1) + 'x', fmt.px(x.value), p ? fmt.spct(x.value / p.price - 1, 1) : '–', story ? story.needs : ''], cls: k === 'base' ? 'me' : '' };
         }), { cls: 'wrap-last' }),
         checks ? h('p', { class: 'rp-note' }, checks.trim()) : null);

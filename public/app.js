@@ -82,6 +82,9 @@
       if (!universe || !market) throw new Error('Core data files did not load.');
       const research = {};
       await Promise.all((idx || []).map((t) => getJson(`data/research/${t}.json`).then((r) => { if (r) research[t] = r; })));
+      // The call is the financial model's call: attach each model's valuation inputs to its research (engine.js dcfValue).
+      const models = (await getJson('/api/models', 5000)) || (await getJson('data/models.json')) || { models: {} };
+      Object.keys(research).forEach((t) => { const m = (models.models || {})[t]; if (m && m.dcf && m.dcf.t) research[t].dcf = m.dcf; });
       const live = (await getJson('/api/baseline', 4000)) || (await getJson('data/baseline.json')) || { filings: {}, quotes: {} };
       state.data = { universe, cards: cards || {}, market, lenses: lenses || { lenses: [] }, research, live, digest: digest || {} };
       state.uniMap = Object.fromEntries(universe.map((u) => [u.ticker, u]));

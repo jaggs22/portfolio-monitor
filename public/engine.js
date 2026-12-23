@@ -317,7 +317,7 @@
     opts = opts || {};
     const price = market.price;
     const pe0 = price / research.base.eps0;
-    const hr = hurdle(market.beta, rates);
+    const hr = research.dcf ? research.dcf.coe : hurdle(market.beta, rates);
     const one = (scen) => {
       const v = valueOf(research, market, rates, scen, opts.overrides);
       return Object.assign(v, { pe: v.value / v.eps1, ret: v.value / price - 1 + v.dps1 / price });
@@ -329,7 +329,8 @@
        disputes are their variant, so the cap applies only to the engine's baseline. */
     let capped = null;
     const hasOv = opts.overrides && Object.keys(opts.overrides).length;
-    if (rating !== RATINGS[1] && !hasOv) {
+    // With the financial model driving the call, the rating is the model's rating (same rule as the Valuation sheet).
+    if (rating !== RATINGS[1] && !hasOv && !research.dcf) {
       const vv = variantOf(research, opts.consensus || null, null);
       const ok = vv && vv.why && (vv.gap == null ? !!research.variant_view.material : Math.abs(vv.gap) >= VARIANT_MIN);
       if (!ok) { capped = { from: rating, reason: vv ? `The disagreement with consensus is under ${VARIANT_MIN * 100}%, too small to carry a ${rating} call.` : `No stated disagreement with consensus, so the ${rating} return is not enough on its own.` }; rating = RATINGS[1]; }
@@ -350,8 +351,56 @@
      sotp        each segment's operating profit a year out x an EV/EBIT multiple anchored on named peers, plus net cash and
                  other assets, per share. Driver disputes scale segment profit by the change in next year's net income,
                  and the exit multiple scales every segment multiple. */
-  const METHOD_LABEL = { pe: 'P/E on next year’s earnings', book: 'Price to tangible book against return on equity', normalised: 'Mid-cycle earnings x normal multiple', sotp: 'Sum of the parts' };
-  const methodOf = (r) => (r.valuation && r.valuation.method) || 'pe';
+  const METHOD_LABEL = { dcf: 'Three-stage DCF on company-adjusted earnings (moat fade)', rdcf: 'Residual income on company-adjusted earnings (moat fade)', pe: 'P/E on next year’s earnings', book: 'Price to tangible book against return on equity', normalised: 'Mid-cycle earnings x normal multiple', sotp: 'Sum of the parts' };
+  const methodOf = (r) => (r.dcf ? (r.dcf.bank ? 'rdcf' : 'dcf') : (r.valuation && r.valuation.method) || 'pe');
+
+  /* ---------------- the model's valuation, run in the app ----------------
+     research.dcf holds the inputs of the downloadable Excel model (pipeline/xlmodel.py, Valuation sheet): discount
+     periods, tax, interest, capex, D&A and working-capital ratios, cost of capital, return on new capital, fade length
+     and the bridge to equity. Revenue and the company-adjusted margin come from the research drivers, so a disputed
+     driver reruns exactly the calculation in the workbook. Returns value per share today. */
+  function dcfValue(research, scen, overrides) {
+    const d = research.dcf, b = research.base, N = d.n || research.horizon || 3, K = d.t.length;
+    const g = driverValue(research, 'rev_cagr', scen || 'base', overrides) / 100;
+    const mEnd = driverValue(research, 'margin_end', scen || 'base', overrides) / 100;
+    const m0 = (d.eps0 * d.sh0) / d.rev0;
+    const rev = [], gr = [];
+    for (let k = 0; k < K; k++) {
+      const gk = k === 0 ? d.rev0 / d.rev_last - 1 : k <= N ? g : d.anchor + (gr[k - 1] - d.anchor) * d.decay;
+      gr.push(gk);
+      rev.push(k === 0 ? d.rev0 : rev[k - 1] * (1 + gk));
+    }
+    const margin = (k) => m0 + (mEnd - m0) * Math.min(k, N) / N;
+    const mid = d.mid === 1 ? 0.5 : 0;
+    const N2 = Math.min(Math.max(Math.round(d.fade), 0), 20), last = K - 1;
+    if (d.bank) {
+      const r = d.coe, ni = rev.map((x, k) => x * margin(k));
+      let tbv = d.tbv0, sum = 0, ri = 0;
+      for (let k = 0; k < K; k++) {
+        if (k > 0) tbv += ni[k - 1] * d.ret[k - 1];
+        ri = ni[k] - r * tbv;
+        sum += ri * d.w[k] / Math.pow(1 + r, d.t[k]);
+      }
+      let s2 = 0;
+      for (let j = 1; j <= N2; j++) s2 += ri * Math.pow(1 + d.g, j) * (1 - j / Math.max(N2, 1)) / Math.pow(1 + r, d.yf[last] + j - mid);
+      return (d.tbv0 + sum + s2) / d.shares;
+    }
+    const w = d.wacc, ronic = Math.max(d.ronic, w);
+    const nopat = rev.map((x, k) => x * margin(k) + d.aint[k]);
+    let sum = 0;
+    for (let k = 0; k < K; k++) {
+      const inv = k < 1 ? -(rev[k] * d.da_pct[k] - rev[k] * d.capex_pct[k] - (rev[k] * d.nwc_pct[k] - d.nwc_last)) : nopat[k] * Math.max(gr[k], 0) / ronic;
+      sum += (nopat[k] - inv) * d.w[k] / Math.pow(1 + w, d.t[k]);
+    }
+    const g2 = Math.min(Math.max(gr[last], d.g), 0.08), r0 = ronic;
+    let s2 = 0;
+    for (let j = 1; j <= N2; j++) {
+      const rj = w + (r0 - w) * (1 - j / Math.max(N2, 1));
+      s2 += nopat[last] * Math.pow(1 + g2, j) * (1 - g2 / rj) / Math.pow(1 + w, d.yf[last] + j - mid);
+    }
+    const s3 = nopat[last] * Math.pow(1 + g2, N2) * (1 + d.g) / w / Math.pow(1 + w, d.yf[last] + N2);
+    return (sum + s2 + s3 - d.nd - d.mi + d.inv) / d.shares;
+  }
   function driverLabel(research, key) {
     const l = research && research.valuation && research.valuation.labels;
     return (l && l[key]) || DRIVER_META[key].label;
@@ -387,6 +436,13 @@
 
   function valueOf(research, market, rates, scen, overrides) {
     const m = methodOf(research), v = research.valuation || {};
+    if (m === 'dcf' || m === 'rdcf') {
+      // Twelve-month target: the value today earns the cost of equity for a year, less the dividend paid out.
+      const p = path(research, scen, overrides), v0 = dcfValue(research, scen, overrides), k = research.dcf.coe;
+      const dps1 = research.dcf.div * (1 + Math.max(driverValue(research, 'rev_cagr', scen || 'base', overrides) / 100, 0) * 0.6);
+      const value = v0 * (1 + k) - dps1;
+      return { value, intrinsic: v0, multiple: value / p[1].eps, multipleLabel: 'implied P/E', basis: v0, basisLabel: 'value per share today', eps1: p[1].eps, dps1, p };
+    }
     const hr = hurdle(market.beta, rates);
     if (m === 'book') {
       const g = v.g / 100, k = bookRoll(research, market, scen, overrides);
@@ -509,7 +565,7 @@
   const VARIANT_MIN = 0.05; // a disagreement smaller than 5% is not a variant view
 
   return {
-    DRIVERS, DRIVER_META, STANCES, LENS_CHECKS, RATINGS, METHOD_LABEL, VARIANT_MIN, path, target, valueOf, reverseDCF, variantOf, impliedPart, peValue, baseRate, realityChecks, methodOf, driverLabel, midCycleEps,
+    DRIVERS, DRIVER_META, STANCES, dcfValue, LENS_CHECKS, RATINGS, METHOD_LABEL, VARIANT_MIN, path, target, valueOf, reverseDCF, variantOf, impliedPart, peValue, baseRate, realityChecks, methodOf, driverLabel, midCycleEps,
     adjBeta, hurdle, runScenario, evaluate, impliedGrowth, sensitivity, overridesFrom, diff, challenge,
     profile, lensRead, lightValuation, technicalRead, baselineChange, rebaseFromFiling, normProbs, stanceOf, round
   };

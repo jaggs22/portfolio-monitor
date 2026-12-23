@@ -106,6 +106,7 @@
         stat('Moat and fade', `${inp['Economic moat'] || '–'} · ${num(st.n) !== null ? yrs(st.n) : '–'}`, 'excess returns after year 10'),
         bank ? stat('Price / tangible book', fmt.mult(v['Implied price / tangible book'])) : stat('Value beyond year 10', fmt.pct(st.tvshare, 0), 'share of enterprise value'),
         stat('Value band', st.band || '–', inp['Uncertainty'] ? `${inp['Uncertainty']} uncertainty: buy below ${fmt.px(st.buy)}` : null)),
+      segBlock(m, X),
       bank ? null : X.block('Three stages', stageBar(st),
         note('Stage I: the ten forecast years. Stage II: the return on new capital falls in a straight line to the WACC over the fade, whose length the moat sets. Stage III: new investment earns only its cost, so the value is NOPAT / WACC whatever the growth.')),
       X.block('Forecast', table, note('A = reported (SEC filings, GAAP). E = model forecast. Revenue starts from consensus, then the research base case, then fades toward long-run nominal growth; costs, capex and working capital follow the company’s own three-year ratios. All of it is editable in the workbook.')),
@@ -117,6 +118,21 @@
   }
 
 
+  /* Revenue by segment: reported, forecast and the reason for each line's path (Segments sheet of the workbook). */
+  function segBlock(m, X) {
+    const gs = (m.segments || []).filter((g) => g.rows && g.rows.length);
+    if (!gs.length) return null;
+    const show = [0, 1, 2, 4];
+    const n0 = (x) => (num(x) === null ? '–' : Math.round(x).toLocaleString('en-US'));
+    return X.block('Revenue by segment: forecast and why', gs.slice(0, 2).map((g) => h('div', { class: 'seg-fc' },
+      h('div', { class: 'small muted' }, `${g.kind === 'segment' ? 'Reported segments' : g.kind === 'geography' ? 'Geography' : 'Products'} · fiscal year to ${g.period_end}${g.scaled ? ' · lines sum to group revenue' : ' · lines overlap, shown unscaled'}`),
+      h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl fc' },
+        h('thead', null, h('tr', null, h('th', null, 'USD m'), h('th', null, 'Latest'), h('th', null, 'Growth'), show.map((k) => h('th', null, g.labels[k])), h('th', { class: 'why' }, 'Why'))),
+        h('tbody', null, g.rows.map((x) => h('tr', null, h('th', { scope: 'row' }, x.name), h('td', null, n0(x.latest)), h('td', null, num(x.growth) === null ? '–' : fmt.spct(x.growth, 1)),
+          show.map((k) => h('td', null, n0(x.fc[k]))), h('td', { class: 'why' }, x.why))),
+          h('tr', { class: 'tot' }, h('th', { scope: 'row' }, 'Group revenue'), h('td', null, ''), h('td', null, ''), show.map((k) => h('td', null, n0(g.group[k]))), h('td', { class: 'why' }, 'From the research revenue driver'))))))),
+      note('Each line starts from its latest growth; its gap to group growth halves every year. Full ten years in the Segments sheet of the workbook.'));
+  }
   function stageBar(st) {
     const parts = [['Stage I', st.s1, '--sb1'], ['Stage II', st.s2, '--sb2'], ['Stage III', st.s3, '--sb3']].filter((x) => num(x[1]) !== null && x[1] > 0);
     if (!parts.length) return null;

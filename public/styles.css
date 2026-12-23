@@ -1130,3 +1130,6 @@ body.ins-open { overflow: hidden; }
 .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .upd-bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; background: var(--surface); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.12); font-size: 14px; }
 .ch-approve .ch-act-t { flex: none; } .ch-approve { gap: 10px; }
+.seg-fc { margin-bottom: 14px; }
+.seg-fc .tbl td.why, .seg-fc .tbl th.why { text-align: left; white-space: normal; min-width: 260px; max-width: 420px; font-size: 12px; color: var(--ink2); }
+.seg-fc .tbl tr.tot th, .seg-fc .tbl tr.tot td { font-weight: 600; border-top: 1px solid var(--line2); }

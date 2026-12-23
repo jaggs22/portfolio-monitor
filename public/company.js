@@ -856,7 +856,7 @@
         h('div', { class: 'card derive' }, deriveRows(t, c, e),
           h('div', { class: 'dv' }, h('span', null, `Downside case (${caseText(c, 'bear')})`), h('b', null, fmt.px(c.bear.value))),
           h('div', { class: 'dv' }, h('span', null, `Upside case (${caseText(c, 'bull')})`), h('b', null, fmt.px(c.bull.value)))),
-        c.method !== 'pe' ? note(`On a plain P/E, the method used for most names, the target would be ${fmt.px(E.peValue(r, mkOf(t), 'base').value)}.`) : null));
+        c.method !== 'pe' && r.drivers && r.drivers.exit_pe ? note(`Market cross-check: at the research exit multiple on a plain P/E, the target would be ${fmt.px(E.peValue(r, mkOf(t), 'base').value)}.`) : null));
       out.push(block('Where we differ from consensus', variantCard(t)));
       out.push(block('Reality checks', checksView(t)));
       const ip = E.impliedPart(r, mkOf(t));
@@ -944,13 +944,16 @@
 
     /* ----- valuation method, variant view and reality checks (shared with the report and the chat) ----- */
     const ordinal = (n) => { const k = Math.round(n); const s2 = k % 100 >= 11 && k % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th'; return k + s2; };
+    const isDcf = (c) => c.method === 'dcf' || c.method === 'rdcf';
     function caseText(c, k) {
       const x = k === 'base' ? c.base : c[k];
+      if (isDcf(c)) return `value today $${x.intrinsic.toFixed(2)}, ${x.multiple.toFixed(1)}x next-year EPS`;
       if (c.method === 'book') return `${x.multiple.toFixed(2)}x tangible book × $${x.basis.toFixed(2)}`;
       if (c.method === 'normalised') return `${x.multiple.toFixed(1)}x × $${x.basis.toFixed(2)} mid-cycle EPS`;
       return `${x.pe.toFixed(1)}x × $${x.eps1.toFixed(2)}`;
     }
     function methodShort(c) {
+      if (isDcf(c)) return c.method === 'rdcf' ? 'Residual income DCF' : 'Three-stage DCF';
       if (c.method === 'book') return `${c.base.multiple.toFixed(1)}x tangible book`;
       if (c.method === 'normalised') return `${c.base.multiple.toFixed(0)}x mid-cycle EPS`;
       if (c.method === 'sotp') return 'Sum of the parts';
@@ -958,6 +961,13 @@
     }
     function methodWhy(t, c) {
       const r = researchOf(t), v = r.valuation || {};
+      if (isDcf(c)) {
+        const d = r.dcf;
+        return `The same valuation as the downloadable Excel model, on the company's own adjusted (non-GAAP) earnings: revenue grows at the research driver for ${d.n} years and then fades toward ${(d.anchor * 100).toFixed(0)}%; the adjusted net margin moves to the year-${d.n} driver and holds. `
+          + (c.method === 'rdcf' ? `Value is tangible equity plus the present value of earnings above a ${fmt.pct(d.coe, 1)} cost of equity, fading to nothing over ${d.fade} years.`
+            : `Free cash flow is adjusted NOPAT less the investment that growth needs, discounted at a ${fmt.pct(d.wacc, 1)} WACC; excess returns fade over ${d.fade} years (set by the moat), then new investment earns only its cost.`)
+          + ` The 12-month target is that value grown at the cost of equity for a year, less the dividend.`;
+      }
       return v.why || `Next year's base-case EPS times a target P/E that moves one year's worth of the way from today's ${c.pe0.toFixed(1)}x toward the ${r.horizon}-year exit multiple, so the target already prices the re-rating or de-rating we expect.`;
     }
     function midYears(r, mid) {
@@ -968,6 +978,14 @@
     function deriveRows(t, c, e) {
       const r = researchOf(t), v = r.valuation || {}, dv = (a, b, cls) => h('div', { class: 'dv' + (cls ? ' ' + cls : '') }, h('span', null, a), h('b', null, b));
       const total = dv('12-month price target', fmt.px(c.pt), 'total');
+      if (isDcf(c)) {
+        const d = r.dcf;
+        return [dv(c.method === 'rdcf' ? 'Value per share today: tangible equity plus discounted excess earnings' : 'Value per share today: three-stage DCF on adjusted free cash flow', '$' + c.base.intrinsic.toFixed(2)),
+          dv(`Grown for a year at the ${fmt.pct(d.coe, 1)} cost of equity`, '× ' + (1 + d.coe).toFixed(3)),
+          dv('Less next year’s dividend', '− $' + c.base.dps1.toFixed(2)),
+          total,
+          h('div', { class: 'small muted', style: { padding: '6px 0 0' } }, 'Identical to the Valuation sheet of the Excel model. Dispute a driver and both the value and the target rerun the same calculation.')];
+      }
       if (c.method === 'book') {
         return [dv(v.bvps_label || 'Tangible book per share today', '$' + v.bvps0.toFixed(2)),
           dv('In a year, after our earnings, dividends and buybacks at today’s price', '$' + c.base.basis.toFixed(2)),
