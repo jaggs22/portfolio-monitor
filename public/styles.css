@@ -350,9 +350,11 @@ button.li:hover, a.li:hover { background: var(--sunk); }
 
 /* ---------- company page ---------- */
 /* call: title, framework scorecard, arguments */
-.call-text { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
-.call-title { font: 500 24px/1.2 var(--serif); color: var(--ink); letter-spacing: -0.01em; }
-.call-text .headline { font-weight: 600; color: var(--ink); font-size: 16px; }
+.call-text { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; margin: 18px 0 8px; padding: 4px 0 4px 22px; border-left: 2px solid var(--line2); max-width: 760px; }
+.call-eyebrow { font: 600 11px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
+.call-eyebrow span { letter-spacing: .04em; text-transform: none; font-weight: 500; }
+.call-title { font: 400 30px/1.2 var(--serif); color: var(--ink); letter-spacing: -0.012em; margin: 0; }
+.call-lead { font: 400 18px/1.7 var(--serif); color: var(--ink2); margin: 2px 0 0; max-width: 64ch; text-wrap: pretty; }
 .scorecard { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r, 10px); overflow: hidden; background: var(--line); gap: 1px; }
 .sc { all: unset; box-sizing: border-box; cursor: pointer; background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sc:hover { background: var(--sunk); }
@@ -374,7 +376,7 @@ button.li:hover, a.li:hover { background: var(--sunk); }
 .dv.total { border-top: 1px solid var(--ink2); }
 .dv.total b { font-size: 18px; }
 .sub-h { margin: 20px 0 10px; font: 600 12px/1 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--mute); }
-@media screen and (max-width: 760px) { .scorecard { grid-template-columns: repeat(2, minmax(0, 1fr)); } .args .dsc-sum { flex-direction: column; gap: 2px; } .arg-l { flex: none; } .call-text .headline { font-size: 15px; } }
+@media screen and (max-width: 760px) { .scorecard { grid-template-columns: repeat(2, minmax(0, 1fr)); } .args .dsc-sum { flex-direction: column; gap: 2px; } .arg-l { flex: none; } .call-text { padding-left: 16px; margin: 12px 0 4px; } .call-title { font-size: 25px; } .call-lead { font-size: 16.5px; line-height: 1.65; } }
 
 .co-hero { display: grid; grid-template-columns: 1fr auto; gap: 20px 28px; align-items: end; }
 .co-hero h1 { font-size: 40px; line-height: 1.05; margin-top: 6px; }
@@ -751,7 +753,7 @@ body.tour-open { overflow: hidden; }
   .stance-box .stance b { font-size: 28px; }
   .stance-box .small { font-size: 15px; }
   .call-title { font-size: 26px; line-height: 1.2; }
-  .call-text .headline { font-size: 17px; line-height: 1.55; font-weight: 600; }
+  .call-lead { font-size: 17px; line-height: 1.65; }
   .headline { font-size: 18px; }
   .scorecard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sc { padding: 16px 14px; gap: 6px; }

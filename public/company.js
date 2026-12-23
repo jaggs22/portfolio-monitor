@@ -45,6 +45,17 @@
 
     /* ---------- data helpers ---------- */
     const research = (t) => (state.data.research || {})[t] || null;
+    /* The call, in words. The rating, target and returns already sit in the call box beside it, so the opening
+       "We rate X ... (upside, return, cost of equity)." sentence is dropped here and the argument reads on its own. */
+    function callText(t, rv) {
+      const lead = fill(t, rv.lead);
+      const m = lead.match(/^We rate .*?\([^)]*\)\.\s+/);
+      const body = m ? lead.slice(m[0].length) : lead;
+      return h('div', { class: 'call-text' },
+        h('div', { class: 'call-eyebrow' }, 'The call', rv.as_of ? h('span', null, ' · ' + fmt.date(rv.as_of)) : null),
+        h('h2', { class: 'call-title' }, rv.title),
+        h('p', { class: 'call-lead' }, body));
+    }
     const review = (t) => (research(t) || {}).review || null;
     const tierOf = (t) => (state.uniMap[t] || {}).tier;
     function priceOf(t) {
@@ -462,7 +473,7 @@
           cm ? h('div', { class: 'small' }, h('b', null, 'Your view: '), `${cm.rating}, ${fmt.px(cm.pt)}`) : null,
           h('span', { class: 'btn small', style: { alignSelf: 'flex-start' } }, 'How we get there')) : null,
         window.MoatModels && window.MoatModels.heroStrip ? window.MoatModels.heroStrip(t, X) : null,
-        mode === 'report' ? null : rv ? h('div', { class: 'call-text' }, h('h2', { class: 'call-title' }, rv.title), h('p', { class: 'headline' }, fill(t, rv.lead))) : r ? h('p', { class: 'headline' }, r.header.one_liner) : null,
+        mode === 'report' ? null : rv ? callText(t, rv) : r ? h('p', { class: 'headline' }, r.header.one_liner) : null,
         mode === 'report' || !kit.viewPrompt ? null : kit.viewPrompt(t),
         mode === 'report' ? null : scorecard(t),
         rv && mode !== 'report' ? h('div', { class: 'args' }, eyebrow('Key arguments'), rv.arguments.map((a) => disclose([h('b', { class: 'arg-l' }, a.label), h('span', { class: 'arg-t' }, fill(t, a.text).split('. ')[0].replace(/\.$/, '') + '.')], fill(t, a.text)))) : null,
