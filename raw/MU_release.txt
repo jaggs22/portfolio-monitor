@@ -1,0 +1,528 @@
+8-K earnings release filed 2026-12-17
+
+EX-99.1
+2
+a2027q1ex991-pressrelease.htm
+EX-99.1 EARNINGS RELEASE
+
+
+
+
+Document
+
+
+
+
+Exhibit 99.1
+FOR IMMEDIATE RELEASE
+ 
+
+Contacts:
+Satya Kumar
+Mark Plungy
+Investor RelationsMedia Relations
+
+satyakumar@micron.com
+mplungy@micron.com
+
+(408) 450-6199
+(408) 203-2910
+
+
+
+
+
+
+MICRON TECHNOLOGY, INC. REPORTS RECORD RESULTS FOR THE
+FIRST QUARTER OF FISCAL 2027
+
+
+Micron delivers record results and outlook on AI-driven demand and strong execution
+
+
+BOISE, Idaho, December 17, 2026 – Micron Technology, Inc. (Nasdaq: MU) today announced results for its first quarter of fiscal 2027, which ended December 3, 2026.
+
+
+Fiscal Q1 2027 Highlights
+•Revenue of $63.61 billion versus $54.23 billion for the prior quarter and $13.64 billion for the same period last year
+•GAAP net income of $47.21 billion, or $41.19 per diluted share
+•Non-GAAP net income of $45.90 billion, or $39.93 per diluted share
+•Operating cash flow of $48.25 billion versus $43.97 billion for the prior quarter and $8.41 billion for the same period last year
+
+
+“Micron delivered record revenue and EPS in fiscal Q1, both exceeding the high end of our guidance ranges, and we expect another record quarter in fiscal Q2,” said Sanjay Mehrotra, Chairman and CEO of Micron Technology. “Across Idaho, Virginia and New York including our new advanced packaging facility in Marcy, Micron is investing in American manufacturing expansion, which will drive economic activity and create tens of thousands of jobs. Additionally, we are investing approximately $700 million into nearby communities for workforce development, childcare, children’s investment accounts, STEM education, housing and transportation.”
+
+
+
+
+
+Quarterly Financial Results
+(in millions, except per share amounts)
+GAAP(1)
+Non-GAAP(2)
+FQ1-27FQ4-26FQ1-26FQ1-27FQ4-26FQ1-26
+
+Revenue$63,613 $54,229 $13,643 $63,613 $54,229 $13,643 
+Gross margin55,165 47,047 7,646 55,332 47,204 7,753 
+Percent of revenue86.7 %86.8 %56.0 %87.0 %87.0 %56.8 %
+Operating expenses2,402 3,296 1,510 2,155 2,568 1,334 
+Operating income52,763 43,751 6,136 53,177 44,636 6,419 
+Percent of revenue82.9 %80.7 %45.0 %83.6 %82.3 %47.0 %
+Net income47,211 37,701 5,240 45,895 38,304 5,478 
+Diluted earnings per share41.19 32.87 4.60 39.93 33.34 4.77 
+
+
+For the first quarter of 2027, investments in capital expenditures, net(2) were $11.73 billion and adjusted free cash flow(2) was $36.52 billion. Micron ended the quarter with cash, marketable investments in debt securities, and restricted cash of $119.15 billion. On December 17, 2026, Micron’s Board of Directors declared a quarterly dividend of $0.15 per share, payable in cash on January 13, 2027, to shareholders of record as of the close of business on December 28, 2026.
+
+
+
+
+1
+
+
+
+On December 17, 2026, Micron’s Board of Directors authorized a $36.00 billion increase in the amount authorized under its stock repurchase program. Any repurchases under the stock repurchase program will be made in accordance with our CHIPS Act direct funding agreements. The increase was based on adjusted free cash flow for the quarter ended December 3, 2026, less CHIPS Act grant proceeds related to capital expenditures and dividends paid, as follows:
+
+
+(in millions)
+
+
+Adjusted free cash flow(2)$36,515 
+
+
+Adjustments
+
+CHIPS Act grant proceeds – capital expenditures — 
+
+Dividends paid (175)
+
+Basis for increase in authorized repurchases $36,340 
+
+
+
+
+
+
+
+Quarterly Business Unit Financial Results
+FQ1-27FQ4-26FQ1-26
+
+
+Cloud Memory Business Unit
+
+Revenue $20,909 $16,283 $5,284 
+
+Gross margin83 %83 %66 %
+
+Operating margin 78 %76 %55 %
+
+
+Core Data Center Business Unit
+
+Revenue$20,892 $18,002 $2,379 
+
+Gross margin90 %90 %51 %
+
+Operating margin86 %85 %37 %
+
+Mobile and Client Business Unit
+
+Revenue $13,485 $13,114 $4,255 
+
+Gross margin90 %90 %54 %
+
+Operating margin89 %88 %47 %
+
+Automotive and Embedded Business Unit
+
+Revenue$8,323 $6,824 $1,720 
+
+Gross margin85 %84 %45 %
+
+Operating margin83 %79 %36 %
+
+
+
+
+Business Outlook
+
+
+The following table presents Micron’s guidance for the second quarter of 2027:
+
+FQ2-27
+GAAP(1) Outlook
+Non-GAAP(2) Outlook
+
+
+Revenue$68.0 billion ± $1.5 billion$68.0 billion ± $1.5 billion
+
+Gross marginApproximately 87%Approximately 87%
+
+Operating expensesApproximately $2.64 billionApproximately $2.39 billion
+
+Diluted earnings per share$43.15 ± $1.00$43.50 ± $1.00
+
+
+Further information regarding Micron’s business outlook is included in the prepared remarks and slides, which have been posted at investors.micron.com.
+
+
+2
+
+
+
+
+
+Investor Webcast
+
+
+Micron will host a conference call on Thursday, December 17, 2026 at 2:30 p.m. Mountain Time to discuss its first quarter financial results and provide forward-looking guidance for its second quarter. A live webcast of the call will be available online at investors.micron.com. A webcast replay will be available for one year after the call. 
+
+
+We encourage you to visit our website at micron.com throughout the quarter for the most current information on the company, including information on financial conferences that we may be attending. You can also follow us on LinkedIn, X (@MicronTech), and YouTube (@MicronTechnology).
+
+
+About Micron Technology, Inc.
+
+
+Micron Technology, Inc. is a global leader in semiconductor memory and storage, powering AI and compute-intensive applications from cloud to edge. With a relentless focus on our customers, technology and product leadership, and manufacturing and operational excellence, Micron’s comprehensive portfolio of high-performance DRAM, NAND and NOR solutions deliver the speed, efficiency, and scale today’s workloads demand, accelerating intelligence to enrich life for all. To learn more about Micron Technology, Inc. (Nasdaq: MU), visit micron.com.
+
+
+© 2026 Micron Technology, Inc. All rights reserved. Micron, the Micron logo, and all other Micron trademarks are the property of Micron Technology, Inc. All other trademarks are the property of their respective owners.
+
+
+
+
+Forward-Looking Statements
+
+
+This press release contains forward-looking statements regarding our industry, our strategic position, our customers, including customer demand, our manufacturing plans and investments and the goals for such investments, our business opportunity, our products and technology, and our financial and operating performance, including our guidance for the second quarter. These forward-looking statements are subject to a number of risks and uncertainties that could cause actual results to differ materially. Please refer to the documents we file with the Securities and Exchange Commission, including our most recent Form 10-K and Form 10-Q. These documents contain and identify important factors that could cause our actual results to differ materially from those contained in these forward-looking statements. These factors can be found at investors.micron.com/risk-factor. Although we believe that the expectations reflected in the forward-looking statements are reasonable, we cannot guarantee future results, levels of activity, performance, or achievements. We are under no duty to update any of the forward-looking statements to conform these statements to actual results.
+
+
+
+
+(1)GAAP represents U.S. Generally Accepted Accounting Principles.
+(2)Non-GAAP represents GAAP excluding the impact of certain activities, which management excludes in analyzing our operating results and understanding trends in our earnings; adjusted free cash flow; investments in capital expenditures, net; and business outlook. Further information regarding Micron’s use of non-GAAP measures and reconciliations between GAAP and non-GAAP measures are included within this press release.
+
+
+
+
+
+3
+
+
+
+MICRON TECHNOLOGY, INC.
+CONSOLIDATED STATEMENTS OF OPERATIONS
+(In millions, except per share amounts)
+(Unaudited)
+
+
+
+
+1st Qtr.4th Qtr.1st Qtr.
+December 3,
+2026September 3,
+2026November 27,
+2025
+
+Revenue$63,613 $54,229 $13,643 
+Cost of goods sold8,448 7,182 5,997 
+Gross margin55,165 47,047 7,646 
+
+Research and development1,855 1,913 1,171 
+Selling, general, and administrative544 859 337 
+Other operating (income) expense, net3 524 2 
+Operating income52,763 43,751 6,136 
+
+Interest income1,064 575 139 
+Interest expense— — (74)
+Other non-operating income (expense), net1,422 (42)(132)
+55,249 44,284 6,069 
+
+Income tax (provision) benefit(8,038)(6,583)(829)
+Net income$47,211 $37,701 $5,240 
+
+Earnings per share
+Basic$41.64 $33.36 $4.66 
+Diluted41.19 32.87 $4.60 
+
+Number of shares used in per share calculations
+Basic1,134 1,130 1,125 
+Diluted1,146 1,147 1,138 
+
+
+
+
+4
+
+
+
+MICRON TECHNOLOGY, INC.
+CONSOLIDATED BALANCE SHEETS
+(In millions)
+(Unaudited)
+
+
+
+
+As ofDecember 3,
+2026September 3,
+2026
+
+Assets
+Cash and equivalents$62,493 $38,364 
+Short-term investments8,911 5,070 
+Receivables44,175 36,197 
+Inventories10,993 10,372 
+Other current assets4,571 1,067 
+Total current assets131,143 91,070 
+Long-term marketable investments47,729 30,019 
+Property, plant, and equipment71,769 63,310 
+Goodwill1,150 1,150 
+Other noncurrent assets13,494 10,339 
+Total assets$265,285 $195,888 
+
+Liabilities and equity
+Accounts payable and accrued expenses$25,750 $22,605 
+Current debt356 491 
+Other current liabilities5,817 4,386 
+Total current liabilities31,923 27,482 
+Long-term debt4,388 4,688 
+Noncurrent unearned government incentives1,587 786 
+Noncurrent customer contract liabilities26,551 12,895 
+Other noncurrent liabilities16,639 11,659 
+Total liabilities81,088 57,510 
+
+Commitments and contingencies
+
+Shareholders’ equity
+Common stock128 128 
+Additional capital15,416 14,974 
+Retained earnings177,504 131,851 
+Treasury stock(8,502)(8,502)
+Accumulated other comprehensive income (loss)(349)(73)
+Total equity184,197 138,378 
+Total liabilities and equity$265,285 $195,888 
+
+
+
+
+
+5
+
+
+
+MICRON TECHNOLOGY, INC.
+CONSOLIDATED STATEMENTS OF CASH FLOWS
+(In millions)
+(Unaudited)
+
+
+
+
+Three months endedDecember 3,
+2026November 27,
+2025
+
+Cash flows from operating activities
+Net income$47,211 $5,240 
+
+Adjustments to reconcile net income to net cash provided by operating activities:
+Depreciation expense and amortization of intangible assets2,595 2,212 
+
+Stock-based compensation461 290 
+(Gain) loss on equity investments, net(1,537)(6)
+
+Change in operating assets and liabilities:
+Receivables(7,454)(871)
+Inventories(621)150 
+Accounts payable and accrued expenses826 156 
+
+Other current liabilities1,430 449 
+Other noncurrent liabilities4,958 547 
+Other379 244 
+Net cash provided by operating activities48,248 8,411 
+
+Cash flows from investing activities
+Purchases of available-for-sale securities(23,589)(255)
+Expenditures for property, plant, and equipment(13,210)(5,389)
+Purchases of equity investments(2,021)— 
+Proceeds from maturities and sales of available-for-sale securities1,746 268 
+Proceeds from government incentives1,446 878 
+Other(231)(96)
+Net cash used for investing activities(35,859)(4,594)
+
+Cash flows from financing activities
+Proceeds from customer contract liability deposits13,655 — 
+Repurchases of common stock - withholdings on employee equity awards(1,403)(367)
+Repayments of debt(457)(2,943)
+Payments of dividends to shareholders(175)(134)
+Repurchases of common stock - repurchase program— (300)
+Other(4)(1)
+Net cash provided by (used for) financing activities11,616 (3,745)
+
+
+Effect of changes in currency exchange rates on cash, cash equivalents, and restricted cash112 14 
+
+Net increase in cash, cash equivalents, and restricted cash24,117 86 
+Cash, cash equivalents, and restricted cash at beginning of period38,391 9,646 
+Cash, cash equivalents, and restricted cash at end of period$62,508 $9,732 
+
+
+
+
+
+
+
+
+6
+
+
+
+
+MICRON TECHNOLOGY, INC.
+RECONCILIATION OF GAAP TO NON-GAAP MEASURES
+(In millions, except per share amounts)
+ 
+
+1st Qtr.4th Qtr.1st Qtr.
+December 3,
+2026September 3,
+2026November 27,
+2025
+
+GAAP gross margin$55,165 $47,047 $7,646 
+Stock-based compensation167 157 107 
+Non-GAAP gross margin$55,332 $47,204 $7,753 
+
+GAAP operating expenses$2,402 $3,296 $1,510 
+Stock-based compensation(242)(207)(173)
+Patent license charges— (500)— 
+Other(5)(21)(3)
+Non-GAAP operating expenses$2,155 $2,568 $1,334 
+
+GAAP operating income$52,763 $43,751 $6,136 
+Stock-based compensation409 364 280 
+Patent license charges— 500 — 
+Other5 21 3 
+Non-GAAP operating income$53,177 $44,636 $6,419 
+
+
+GAAP net income$47,211 $37,701 $5,240 
+Stock-based compensation409 364 280 
+(Gain) loss on equity investments, net(1,537)(128)(6)
+Patent license charges— 500 — 
+Loss on debt prepayments— 9 130 
+Other5 22 (20)
+
+Estimated tax effects of above items and other tax adjustments(193)(164)(146)
+Non-GAAP net income$45,895 $38,304 $5,478 
+
+
+GAAP weighted-average common shares outstanding - Diluted1,146 1,147 1,138 
+
+Adjustment for stock-based compensation4 2 10 
+
+Non-GAAP weighted-average common shares outstanding - Diluted1,150 1,149 1,148 
+
+
+GAAP diluted earnings per share$41.19 $32.87 $4.60 
+
+Effects of the above adjustments(1.26)0.47 0.17 
+
+Non-GAAP diluted earnings per share$39.93 $33.34 $4.77 
+
+
+7
+
+
+
+RECONCILIATION OF GAAP TO NON-GAAP MEASURES, Continued
+
+
+
+
+1st Qtr.4th Qtr.1st Qtr.
+December 3,
+2026September 3,
+2026November 27,
+2025
+
+
+GAAP net cash provided by operating activities$48,248 $43,973 $8,411 
+
+
+Expenditures for property, plant, and equipment(13,210)(11,110)(5,389)
+Proceeds from sales of property, plant, and equipment31 9 6 
+
+Proceeds from government incentives1,446 327 878 
+Investments in capital expenditures, net(11,733)(10,774)(4,505)
+
+Adjusted free cash flow$36,515 $33,199 $3,906 
+
+
+The tables above reconcile GAAP to non-GAAP measures of gross margin, operating expenses, operating income, net income, diluted shares, diluted earnings per share, and adjusted free cash flow. Beginning in the first quarter of 2027, our non-GAAP measures exclude gains and losses on equity investments. The historical non-GAAP financial information has been updated to exclude gains and losses on equity investments for all periods presented. The non-GAAP adjustments above may or may not be infrequent or nonrecurring in nature, but are a result of periodic or non-core operating activities. We believe this non-GAAP information is helpful in understanding trends and in analyzing our operating results and earnings. We are providing this information to investors to assist in performing analysis of our operating results. When evaluating performance and making decisions on how to allocate our resources, management uses this non-GAAP information and believes investors should have access to similar data when making their investment decisions. We believe these non-GAAP financial measures increase transparency by providing investors with useful supplemental information about the financial performance of our business, enabling enhanced comparison of our operating results between periods and with peer companies. The presentation of these adjusted amounts varies from amounts presented in accordance with U.S. GAAP and therefore may not be comparable to amounts reported by other companies. Our management excludes the following items as applicable in analyzing our operating results and understanding trends in our earnings: 
+
+
+•Stock-based compensation;
+•Gains and losses from settlements;
+•Gains and losses from debt prepayments;
+•Restructure and asset impairments; 
+•Gains and losses on equity investments; and
+•The estimated tax effects of above, non-cash changes in net deferred income taxes, assessments of tax exposures, certain tax matters related to prior fiscal periods, and significant changes in tax law. The divergence between our GAAP and non-GAAP income tax (provision) benefit relates to the difference in our GAAP and non-GAAP estimated annual effective tax rates, which are computed separately.
+
+
+Non-GAAP diluted shares are adjusted for the impact of additional shares resulting from the exclusion of stock-based compensation from non-GAAP income.
+
+
+
+
+
+
+8
+
+
+
+MICRON TECHNOLOGY, INC.
+RECONCILIATION OF GAAP TO NON-GAAP OUTLOOK
+
+
+
+
+FQ2-27GAAP OutlookAdjustmentsNon-GAAP Outlook
+
+
+Revenue$68.0 billion ± $1.5 billion— $68.0 billion ± $1.5 billion
+
+Gross marginApproximately 87%— %AApproximately 87%
+
+Operating expensesApproximately $2.64 billion$251 millionBApproximately $2.39 billion
+
+Diluted earnings per share(1)$43.15 ± $1.00$0.35A, B, C$43.50 ± $1.00
+
+
+
+Non-GAAP Adjustments
+(in millions)
+
+
+A
+Stock-based compensation – cost of goods sold$213 
+
+B
+Stock-based compensation – research and development173 
+
+B
+Stock-based compensation – selling, general, and administrative78 
+
+CTax effects of the above items and other tax adjustments(71)
+$393 
+
+
+(1)GAAP earnings per share based on approximately 1.12 billion diluted shares and non-GAAP earnings per share based on approximately 1.13 billion diluted shares.
+
+
+The tables above reconcile our GAAP to non-GAAP guidance based on the current outlook. The guidance does not incorporate the impact of any potential business combinations, divestitures, additional restructuring activities, balance sheet valuation adjustments, equity investments, financing transactions, and other significant transactions. The timing and impact of such items are dependent on future events that may be uncertain or outside of our control.
+
+
+9
